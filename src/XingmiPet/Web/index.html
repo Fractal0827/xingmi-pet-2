@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xingmi Pet 2.0</title>
+  <link rel="stylesheet" href="css/pet.css" />
+</head>
+<body>
+  <svg id="occlusionSvg" width="0" height="0" style="position:fixed;left:0;top:0;pointer-events:none;" aria-hidden="true">
+    <defs>
+      <mask id="occlusionMask" maskUnits="userSpaceOnUse" x="0" y="0" width="680" height="620">
+        <rect id="occMaskBg" x="0" y="0" width="680" height="620" fill="#ffffff" />
+        <rect id="occMaskHole" x="0" y="0" width="0" height="0" rx="10" ry="10" fill="#000000" fill-opacity="0" />
+      </mask>
+    </defs>
+  </svg>
+  <div id="stage">
+    <div id="fxLayer"></div>
+    <div id="petRoot">
+      <!-- 头顶纯透明单槽位动态岛：气泡(最高优) / 甜甜圈环带5h周迷你条 / 工作极简计时器 -->
+      <div id="topSlot">
+        <div id="slotBubble" class="slot-item slot-bubble"></div>
+        <div id="slotMiniBar" class="slot-item slot-minibar">
+          <div class="mini-row">
+            <span class="mini-lbl">5h</span>
+            <div class="mini-track"><div id="miniBar5h" class="mini-fill fill-5h" style="width: 0%"></div></div>
+            <span id="miniVal5h" class="mini-val">--%</span>
+          </div>
+          <div class="mini-row">
+            <span class="mini-lbl">周</span>
+            <div class="mini-track"><div id="miniBarWk" class="mini-fill fill-wk" style="width: 0%"></div></div>
+            <span id="miniValWk" class="mini-val">--%</span>
+          </div>
+        </div>
+        <div id="slotTimer" class="slot-item slot-timer">
+          <span class="timer-dot"></span>
+          <span id="timerText">00:00</span>
+        </div>
+      </div>
+
+      <div id="zzzLayer">
+        <span class="zzz">Z</span>
+        <span class="zzz">z</span>
+        <span class="zzz">z</span>
+      </div>
+
+      <div id="workPropLayer" aria-hidden="true"></div>
+
+      <div id="petOffset">
+        <div id="petBounce">
+          <div id="petMotion">
+            <img id="chairProp" alt="" draggable="false" />
+            <canvas id="gazeIdleCanvas" class="gaze-layer"></canvas>
+            <canvas id="gazeSitCanvas" class="gaze-layer"></canvas>
+            <div id="hitBox"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

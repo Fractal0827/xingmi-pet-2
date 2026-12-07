@@ -1,0 +1,48 @@
+{
+  "unit": "USD / 1M tokens",
+  "unknown_as": "gemini-4-carbon",
+  "models": [
+    {
+      "id": "gemini-4-neon",
+      "name": "Gemini 4 Neon",
+      "match": ["neon"],
+      "prices": [{ "from": null, "input": 3.0, "output": 15.0, "cache": 0.15 }]
+    },
+    {
+      "id": "gemini-4-hydrogen",
+      "name": "Gemini 4 Hydrogen",
+      "match": ["hydrogen"],
+      "prices": [{ "from": null, "input": 1.5, "output": 7.5, "cache": 0.075 }]
+    },
+    {
+      "id": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon",
+      "match": ["carbon"],
+      "prices": [
+        { "from": null, "input": 2.0, "output": 10.0, "cache": 0.1 },
+        { "from": "2026-12-01", "input": 4.0, "output": 20.0, "cache": 0.2 }
+      ]
+    },
+    {
+      "id": "gemini-4-argon",
+      "name": "Gemini 4 Argon",
+      "match": ["argon"],
+      "prices": [
+        { "from": null, "input": 2.0, "output": 10.0, "cache": 0.1 },
+        { "from": "2026-12-01", "input": 4.0, "output": 20.0, "cache": 0.2 }
+      ]
+    },
+    {
+      "id": "claude-sonnet",
+      "name": "Claude Sonnet",
+      "match": ["sonnet", "claude"],
+      "prices": [{ "from": null, "input": 3.0, "output": 15.0, "cache": 0.3 }]
+    },
+    {
+      "id": "claude-opus",
+      "name": "Claude Opus",
+      "match": ["opus"],
+      "prices": [{ "from": null, "input": 15.0, "output": 75.0, "cache": 1.5 }]
+    }
+  ]
+}

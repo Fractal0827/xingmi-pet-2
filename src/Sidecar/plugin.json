@@ -1,0 +1,9 @@
+{
+  "name": "xingmi-pet-bridge",
+  "displayName": "星米桌宠 2.0 遥测桥接",
+  "version": "2.0.0",
+  "description": "无反代、零扫进程的 Antigravity 原生遥测桥接插件：随 IDE 自动拉起星米桌宠 2.0，实时同步精确上下文占用（剔除单步思考 token）、5h/周双窗口配额、活跃工具与历史热力图数据。",
+  "author": {
+    "name": "Xingmi Desktop Pet 2.0"
+  }
+}

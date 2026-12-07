@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星米桌宠 2.0 · 控制台</title>
+  <link rel="stylesheet" href="css/console.css" />
+</head>
+<body>
+  <div class="console-app">
+    <!-- 顶部栏 + 三页签导航 -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-star">✦</span>
+        <div>
+          <div class="brand-name">星米桌宠 2.0</div>
+          <div class="brand-sub">控制台 · 可自由拖拽边框调整尺寸</div>
+        </div>
+      </div>
+      <nav class="tab-nav" role="tablist">
+        <button id="tabBtnSwitches" class="tab-btn active" type="button" data-tab="switches">⚡ 功能开关</button>
+        <button id="tabBtnTuning" class="tab-btn" type="button" data-tab="tuning">🎚️ 调节与导入</button>
+        <button id="tabBtnTests" class="tab-btn" type="button" data-tab="tests">🎬 动作测试台</button>
+      </nav>
+    </header>
+
+    <!-- 滚动主体 -->
+    <div class="scroll-body">
+      <!-- ============ 第一面：功能开关 ============ -->
+      <section id="paneSwitches" class="tab-pane active">
+        <!-- Antigravity 遥测桥接条 -->
+        <div class="card tele-banner">
+          <div class="tele-info">
+            <span id="teleDot" class="dot waiting"></span>
+            <span id="teleText" class="tele-text">正在检测 Antigravity 遥测连接…</span>
+          </div>
+          <div class="tele-actions">
+            <button id="btnOpenDash" class="btn btn-primary" type="button">📊 双面看板</button>
+            <button id="btnInstallBridge" class="btn btn-ghost" type="button">🔌 更新桥接</button>
+          </div>
+        </div>
+
+        <!-- 核心互动与感知开关 -->
+        <div class="card">
+          <div class="card-title">✨ 核心互动与感知开关</div>
+          <div class="switch-list">
+            <label class="switch-row">
+              <div class="switch-meta">
+                <span class="switch-title">👁 96 向全屏追眼</span>
+                <span class="switch-desc">鼠标靠近时实时转眼跟随，感应半径可在「调节与导入」中预览微调</span>
+              </div>
+              <input id="chkGaze" type="checkbox" checked />
+              <span class="switch"></span>
+            </label>
+
+            <label class="switch-row">
+              <div class="switch-meta">
+                <span class="switch-title">🐾 空闲自动间歇巡逻</span>
+                <span class="switch-desc">空闲时在任务栏、窗口顶沿与 AGY 输入框上自动散步</span>
+              </div>
+              <input id="chkPatrol" type="checkbox" />
+              <span class="switch"></span>
+            </label>
+
+            <label class="switch-row">
+              <div class="switch-meta">
+                <span class="switch-title">💬 Antigravity 输入框落脚窗沿</span>
+                <span class="switch-desc">最大化窗口也能蹲在对话输入框顶沿，随打字换行平滑升降</span>
+              </div>
+              <input id="chkAgyInputPerch" type="checkbox" checked />
+              <span class="switch"></span>
+            </label>
+
+            <label class="switch-row">
+              <div class="switch-meta">
+                <span class="switch-title">🔇 静音全部提示音</span>
+                <span class="switch-desc">静默完成 / 审批 / 报错 / 问候四组音效（音量与风格见第二面）</span>
+              </div>
+              <input id="chkSoundMute" type="checkbox" />
+              <span class="switch"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 窗口行为与启停策略开关 -->
+        <div class="card">
+          <div class="card-title">🖥️ 窗口行为与启停策略</div>
+          <div class="switch-list">
+            <label class="switch-row">
+              <div class="switch-meta">
+                <span class="switch-title">📌 始终置顶</span>
+                <span class="switch-desc">骑在任务栏最上层，自动礼让托盘小箭头列表与 AGY 弹出菜单</span>
+              </div>
+              <input id="chkTopmost" type="checkbox" checked />
+              <span class="switch"></span>
+            </label>
+
+            <label class="switch-row">
+              <div class="switch-meta">
+                <span class="switch-title">👀 启动贴右缘偷瞄跳出</span>
+                <span class="switch-desc">启动时从屏幕右侧探头偷瞄飞扑入场，关闭则直接安静待机</span>
+              </div>
+              <input id="chkPeek" type="checkbox" checked />
+              <span class="switch"></span>
+            </label>
+
+            <label class="switch-row">
+              <div class="switch-meta">
+                <span class="switch-title">🎮 全屏游戏 / 视频自动隐身退让</span>
+                <span class="switch-desc">检测到独占或无边框全屏应用时自动隐身并暂停视频解码</span>
+              </div>
+              <input id="chkFullscreenHide" type="checkbox" checked />
+              <span class="switch"></span>
+            </label>
+
+            <label class="switch-row">
+              <div class="switch-meta">
+                <span class="switch-title">🚪 随 Antigravity 关闭自动魔术退场</span>
+                <span class="switch-desc">检测到 Antigravity 退出后自动播放星空布告别并结束桌宠</span>
+              </div>
+              <input id="chkExitWithAgy" type="checkbox" />
+              <span class="switch"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 第二面：调节与导入 ============ -->
+      <section id="paneTuning" class="tab-pane">
+        <!-- 外观尺寸、范围预览与皮肤 -->
+        <div class="card">
+          <div class="card-title">🎨 外观缩放、范围预览与皮肤</div>
+
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>猫猫缩放高度 <em class="muted">（悬停猫身滚轮也可无抖缩放）</em></span>
+              <span id="valPetH" class="val-pill">220 px</span>
+            </div>
+            <input id="rngPetH" type="range" min="120" max="360" step="2" value="220" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>96 向追眼感应半径 <em class="muted">（拖动实时在桌面画预览圆）</em></span>
+              <span id="valGazeR" class="val-pill">460 px</span>
+            </div>
+            <input id="rngGazeR" type="range" min="120" max="900" step="10" value="460" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>任务栏巡逻范围宽度 <em class="muted">（拖动实时看桌面边界线）</em></span>
+              <span id="valPatrolW" class="val-pill">520 px</span>
+            </div>
+            <input id="rngPatrolW" type="range" min="260" max="1800" step="20" value="520" />
+          </div>
+
+          <div class="field-row single">
+            <label for="selSkin">当前皮肤包</label>
+            <select id="selSkin"></select>
+          </div>
+        </div>
+
+        <!-- 桌面物理与表现调节 -->
+        <div class="card">
+          <div class="card-title">🧲 桌面物理与表现策略</div>
+          <div class="form-grid">
+            <div class="field-row">
+              <label for="selDropMode">落点物理模式</label>
+              <select id="selDropMode">
+                <option value="gravity">全屏重力吸附（爬窗跟随 / 英雄落 · 推荐）</option>
+                <option value="free">随处微落（专享空地转椅 · 近窗轻吸）</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label for="selAutoSleep">空闲久置自动打盹</label>
+              <select id="selAutoSleep">
+                <option value="0">关闭（永不自动入睡）</option>
+                <option value="3">空闲 3 分钟后贴边打盹</option>
+                <option value="5">空闲 5 分钟后贴边打盹（推荐）</option>
+                <option value="10">空闲 10 分钟后贴边打盹</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label for="selMiniBar">头顶 5h / 周迷你条</label>
+              <select id="selMiniBar">
+                <option value="ring">甜甜圈环带靠近浮现（进猫身隐身）</option>
+                <option value="always">始终常驻显示</option>
+                <option value="off">关闭迷你条</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label for="selSpeed">过渡动画倍速</label>
+              <select id="selSpeed">
+                <option value="1">1.0x（舒缓原速）</option>
+                <option value="1.25">1.25x（轻快）</option>
+                <option value="1.5">1.5x（丝滑 36fps · 推荐）</option>
+                <option value="1.8">1.8x（极速干脆）</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 提示音调节与 WAV 导入 -->
+        <div class="card">
+          <div class="card-title">🔊 提示音风格、音量与自定义 WAV 导入 <em class="muted">（静音开关在第一面）</em></div>
+          <div class="sound-top">
+            <select id="selSoundStyle" class="compact-select">
+              <option value="real_cat">🐱 真实猫叫</option>
+              <option value="meow">🎵 合成小猫喵</option>
+              <option value="chime">🔔 柔和风铃</option>
+            </select>
+            <div class="vol-wrap">
+              <input id="rngVol" type="range" min="1" max="100" step="1" value="35" />
+              <span id="valVol" class="val-pill">35%</span>
+            </div>
+          </div>
+
+          <div class="sound-slots">
+            <div class="sound-slot" data-kind="done">
+              <button class="slot-play" type="button">▶ 完成比耶</button>
+              <button class="slot-custom" type="button">导入 WAV</button>
+            </div>
+            <div class="sound-slot" data-kind="approval">
+              <button class="slot-play" type="button">▶ 等待审批</button>
+              <button class="slot-custom" type="button">导入 WAV</button>
+            </div>
+            <div class="sound-slot" data-kind="failed">
+              <button class="slot-play" type="button">▶ 任务报错</button>
+              <button class="slot-custom" type="button">导入 WAV</button>
+            </div>
+            <div class="sound-slot" data-kind="greeting">
+              <button class="slot-play" type="button">▶ 启动问候</button>
+              <button class="slot-custom" type="button">导入 WAV</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 第三面：动作与系统测试台 ============ -->
+      <section id="paneTests" class="tab-pane">
+        <div class="card">
+          <div class="card-title">🎬 28 动作全实机测试台 <em class="muted">（点击即刻让猫猫演示）</em></div>
+
+          <div class="act-group-lbl">出场与日常姿态</div>
+          <div class="act-grid">
+            <button class="act-btn c-indigo" data-cmd="peek" type="button">👀 右缘偷瞄</button>
+            <button class="act-btn c-violet" data-cmd="goodbye_demo" type="button">🪄 魔术退场演示</button>
+            <button class="act-btn c-blue" data-cmd="patrol_once" type="button">🐾 走两步测试</button>
+            <button class="act-btn c-slate" data-cmd="sleep" type="button">💤 水平打盹</button>
+            <button class="act-btn c-slate" data-cmd="idle" type="button">🧍 回归待机</button>
+          </div>
+
+          <div class="act-group-lbl">坐姿、爬窗与空地转椅</div>
+          <div class="act-grid">
+            <button class="act-btn c-teal" data-cmd="sit_window" type="button">🪟 爬窗坐下</button>
+            <button class="act-btn c-indigo" data-cmd="sit_agy_input" type="button">💬 坐 AGY 输入框</button>
+            <button class="act-btn c-emerald" data-cmd="sit_ledge" type="button">📌 坐任务栏</button>
+            <button class="act-btn c-purple" data-cmd="sit_chair" type="button">🪑 空地转椅</button>
+          </div>
+
+          <div class="act-group-lbl">互动反馈与完成庆祝</div>
+          <div class="act-grid">
+            <button class="act-btn c-sky" data-cmd="pat_head" type="button">✋ 摸头 (站/坐)</button>
+            <button class="act-btn c-rose" data-cmd="poke_shy" type="button">💢 连戳生气</button>
+            <button class="act-btn c-green" data-cmd="done_cheer" type="button">✌️ 完成比耶</button>
+          </div>
+
+          <div class="act-group-lbl">告警提示与物理特效</div>
+          <div class="act-grid">
+            <button class="act-btn c-amber" data-cmd="approval" type="button">🪧 待审批 进/出</button>
+            <button class="act-btn c-red" data-cmd="error_dizzy" type="button">😵 报错 (站/坐)</button>
+            <button class="act-btn c-violet" data-cmd="hero_fall_demo" type="button">🦸 高空英雄落</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🛠️ 调试与维护工具</div>
+          <div class="tools-row">
+            <button id="btnRefreshTele" class="btn btn-ghost" type="button">🔄 强制刷新遥测</button>
+            <button id="btnOpenDataDir" class="btn btn-ghost" type="button">📂 打开配置/日志目录</button>
+            <button id="btnOpenDevTools" class="btn btn-ghost" type="button">🔧 前端 DevTools</button>
+          </div>
+          <div class="diag-tip">
+            小提示：本控制台窗口本身也是可攀爬的普通窗口——拖起猫猫往本窗顶沿一松手，就能直接测试爬窗跟随与窗口遮挡坠落！
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 底部栏 -->
+    <footer class="bottom-bar">
+      <span class="footer-note">所有修改即时生效并自动保存 · 左键托盘图标随时呼出</span>
+      <button id="btnHide" class="btn btn-primary" type="button">隐藏到托盘</button>
+    </footer>
+  </div>
+
+  <script type="module" src="js/console.js"></script>
+</body>
+</html>

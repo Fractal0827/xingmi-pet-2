@@ -1,0 +1,18 @@
+* text=auto eol=lf
+
+# Windows batch scripts MUST stay CRLF (and pure ASCII)
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Visual Studio / PowerShell files
+*.sln text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary assets
+*.webm binary
+*.webp binary
+*.png binary
+*.ico binary
+*.wav binary
+*.exe binary
+*.zip binary

@@ -1,0 +1,39 @@
+# .NET / Visual Studio build outputs
+bin/
+obj/
+out/
+publish/
+dist/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Node / WebView2 / runtime artifacts
+node_modules/
+*.WebView2/
+*.log
+*.tmp
+.pet_exe
+pet_live.json
+pet_history.json
+heartbeat.json
+active_session.json
+bridge_settings.json
+external_signals.json
+
+# Release archives & checksums
+*.zip
+SHA256SUMS.txt
+
+# Local-only maintainer sync scripts & configs (NEVER commit)
+*.local.*
+.sync.local.json
+tools/sync_from_source.local.bat
+tools/sync_from_source.local.ps1
+
+# OS junk
+Thumbs.db
+desktop.ini
+.DS_Store

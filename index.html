@@ -1,0 +1,1479 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>星米桌宠 2.0 · 兜帽基米在线互动体验台（28动作 + 96向追眼 + 拖拽物理）</title>
+<style>
+  * { box-sizing: border-box; user-select: none; }
+  body {
+    margin: 0; font-family: "Microsoft YaHei", system-ui, sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    background: #171a24; color: #e8eefc; transition: background .25s, color .25s;
+    overflow-x: hidden;
+  }
+  body.light { background: #eef1f7; color: #1e2433; }
+  body.grid {
+    background: repeating-conic-gradient(#cbd2e1 0% 25%, #ffffff 0% 50%) 50% / 24px 24px;
+    color: #1e2433;
+  }
+  .topbar {
+    width: 100%; max-width: 1240px; margin: 12px auto 6px; padding: 11px 15px;
+    border-radius: 16px; background: rgba(24, 28, 42, .92); backdrop-filter: blur(10px);
+    color: #fff; display: flex; flex-direction: column; gap: 8px;
+    box-shadow: 0 8px 28px rgba(0,0,0,.32); z-index: 50;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+  .group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .title { font-weight: 700; font-size: 14.5px; margin-right: 4px; color: #9bc4ff; }
+  button {
+    border: 0; border-radius: 999px; padding: 5.5px 11.5px; cursor: pointer;
+    background: #333a52; color: #eef3ff; font-size: 12px; font-weight: 600;
+    transition: transform .1s, background .15s;
+  }
+  button:hover { background: #4c577b; transform: translateY(-1px); }
+  button.active { background: linear-gradient(135deg, #4b8bff, #9055ff); color: #fff; box-shadow: 0 0 12px rgba(110,120,255,.45); }
+  button.warn { background: linear-gradient(135deg, #e5ad32, #c97c14); color: #1a1405; }
+  button.mint { background: linear-gradient(135deg, #27b589, #1d8a7b); color: #fff; }
+  button.pink { background: linear-gradient(135deg, #df66a4, #9b51e0); color: #fff; }
+  button.danger { background: linear-gradient(135deg, #e0526a, #b8334e); color: #fff; }
+
+  /* Fixed single-line status bar -> ZERO vertical layout jitter! */
+  .status-bar {
+    width: 100%; max-width: 1240px; height: 36px; display: flex; flex-wrap: nowrap;
+    justify-content: space-between; align-items: center; gap: 10px; padding: 0 10px;
+    font-size: 12.2px; overflow: hidden;
+  }
+  .pill {
+    padding: 4px 13px; border-radius: 999px; background: rgba(120, 140, 200, .18);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0;
+  }
+  .pill.tip { flex-shrink: 0; max-width: 48%; }
+
+  .sandbox {
+    position: relative; width: 100%; max-width: 1240px; height: 556px;
+    border-radius: 18px; border: 1.5px solid rgba(115, 132, 180, .3);
+    background: radial-gradient(circle at 65% 35%, rgba(80, 105, 185, .10), rgba(15, 18, 28, .25));
+    overflow: hidden; box-shadow: inset 0 0 40px rgba(0,0,0,.22);
+  }
+  body.light .sandbox { background: radial-gradient(circle at 65% 35%, rgba(160, 185, 240, .14), rgba(220, 226, 240, .34)); }
+  .hint-corner {
+    position: absolute; top: 12px; left: 16px; font-size: 12px; opacity: .78; pointer-events: none; line-height: 1.65; max-width: 680px;
+  }
+  .gaze-hud {
+    position: absolute; top: 12px; right: 16px; font-size: 12px; padding: 5px 12px;
+    border-radius: 999px; background: rgba(24, 28, 44, .75); color: #b8d2ff;
+    border: 1px solid rgba(120, 150, 230, .28); pointer-events: none;
+  }
+  body.light .gaze-hud { background: rgba(255,255,255,.85); color: #2b3a60; }
+
+  .sim-window {
+    position: absolute; left: 72px; top: 320px; width: 420px; height: 184px;
+    border-radius: 12px; background: rgba(38, 43, 62, .92); border: 1.5px solid rgba(115, 136, 192, .52);
+    box-shadow: 0 14px 36px rgba(0,0,0,.35); z-index: 10;
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  .sim-window.closed { opacity: 0; pointer-events: none; transform: scale(0.92) translateY(16px); }
+  .sim-window.dragging-win { box-shadow: 0 18px 46px rgba(80,120,255,.38); border-color: rgba(140,175,255,.85); }
+  body.light .sim-window { background: rgba(250, 252, 255, .95); border-color: rgba(130, 148, 190, .55); }
+  .sim-titlebar {
+    height: 32px; padding: 0 12px; display: flex; align-items: center; gap: 7px;
+    border-bottom: 1px solid rgba(120, 136, 180, .24); font-size: 12px; opacity: .92;
+    cursor: grab;
+  }
+  .sim-window.dragging-win .sim-titlebar { cursor: grabbing; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+  .dot.win-btn { cursor: pointer; transition: transform .12s, filter .12s; }
+  .dot.win-btn:hover { transform: scale(1.22); filter: brightness(1.18); }
+  .sim-body { padding: 12px 15px; font-family: Consolas, monospace; font-size: 11.8px; opacity: .68; line-height: 1.55; pointer-events: none; }
+
+  .taskbar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 42px;
+    background: rgba(26, 30, 44, .92); border-top: 1px solid rgba(120, 138, 190, .3);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
+    font-size: 12px; opacity: .85; pointer-events: none;
+  }
+  body.light .taskbar { background: rgba(232, 237, 248, .95); color: #2a3248; }
+
+  #petRoot {
+    position: absolute; left: 0; top: 0; width: 0; height: 0;
+    cursor: grab; z-index: 20; will-change: transform;
+  }
+  #petRoot.dragging { cursor: grabbing; }
+  #petBounce {
+    position: absolute; left: 0; top: 0; width: 0; height: 0;
+    transform-origin: 0px 0px; will-change: transform;
+  }
+  #petBounce.q-boing { animation: qBoing 0.42s cubic-bezier(.34, 1.56, .64, 1); }
+  @keyframes qBoing {
+    0%   { transform: scale(1, 1); }
+    24%  { transform: scale(1.13, 0.87); }
+    56%  { transform: scale(0.95, 1.06); }
+    80%  { transform: scale(1.03, 0.98); }
+    100% { transform: scale(1, 1); }
+  }
+  #petMotion {
+    position: absolute; left: 0; top: 0; width: 0; height: 0;
+    will-change: transform;
+  }
+  #hitBox {
+    position: absolute; left: -95px; top: -275px; width: 190px; height: 280px; z-index: 35;
+  }
+  #chairProp {
+    position: absolute; pointer-events: none; z-index: 1;
+    opacity: 0; transform: translateX(110px) scale(0.96, 1);
+    transform-origin: 50% 100%;
+    transition: transform 0.48s cubic-bezier(.22, 1.28, .36, 1), opacity 0.32s ease;
+  }
+  #chairProp.in { opacity: 1; transform: translateX(0px) scale(1, 1); }
+  #chairProp.squish { animation: chairSquish 0.28s cubic-bezier(.34, 1.56, .64, 1); }
+  @keyframes chairSquish {
+    0%   { transform: translateX(0px) scale(1, 1); }
+    40%  { transform: translateX(0px) scale(1.05, 0.93); }
+    100% { transform: translateX(0px) scale(1, 1); }
+  }
+
+  #petMotion video, #petMotion canvas.gaze-layer {
+    position: absolute; pointer-events: none; z-index: 5;
+    opacity: 0;
+  }
+  #petMotion video.staging { opacity: 0.001; z-index: 4; }
+  #petMotion video.show, #petMotion canvas.gaze-layer.show { opacity: 1; z-index: 6; }
+
+  #speechBubble {
+    position: absolute; left: 0; top: -290px; transform: translate(-50%, -100%);
+    background: rgba(24, 28, 46, .92); color: #eef3ff; border: 1.5px solid rgba(145, 165, 255, .45);
+    padding: 7px 14px; border-radius: 14px; font-size: 12.5px; white-space: nowrap;
+    box-shadow: 0 8px 22px rgba(0,0,0,.32); pointer-events: none;
+    opacity: 0; transition: opacity .2s, transform .22s; z-index: 40;
+  }
+  body.light #speechBubble { background: rgba(255,255,255,.95); color: #22293e; border-color: rgba(110,130,220,.45); }
+  #speechBubble.show { opacity: 1; transform: translate(-50%, -108%); }
+
+  #zzzLayer {
+    position: absolute; left: 48px; top: -155px; pointer-events: none; display: none; z-index: 38;
+  }
+  #zzzLayer.show { display: block; }
+  .zzz {
+    position: absolute; font-weight: 800; color: #9db7ff; text-shadow: 0 2px 8px rgba(130,90,255,.55);
+    animation: floatZ 2.6s ease-in-out infinite; opacity: 0;
+  }
+  .zzz:nth-child(1) { font-size: 14px; left: 0; top: 0; animation-delay: 0s; }
+  .zzz:nth-child(2) { font-size: 18px; left: 16px; top: -14px; animation-delay: .85s; }
+  .zzz:nth-child(3) { font-size: 22px; left: 34px; top: -28px; animation-delay: 1.7s; }
+  @keyframes floatZ {
+    0%   { opacity: 0; transform: translate(0, 8px) scale(.75); }
+    30%  { opacity: .95; }
+    100% { opacity: 0; transform: translate(18px, -36px) scale(1.15); }
+  }
+
+  .star-fx {
+    position: absolute; pointer-events: none; z-index: 60; width: 18px; height: 18px;
+    animation: starPop .68s cubic-bezier(.16, .84, .44, 1) forwards;
+  }
+  @keyframes starPop {
+    0%   { opacity: 1; transform: translate(-50%, -50%) scale(.4) rotate(0deg); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.15) rotate(120deg); }
+  }
+
+  .grid-gallery {
+    width: 100%; max-width: 1240px; margin: 14px auto 30px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 11px;
+  }
+  .card {
+    background: rgba(34, 38, 54, .78); border: 1px solid rgba(110, 125, 175, .25);
+    border-radius: 13px; padding: 9px; text-align: center; cursor: pointer;
+    transition: border-color .15s, transform .15s;
+  }
+  body.light .card { background: rgba(255,255,255,.88); }
+  .card:hover { border-color: #7ea6ff; transform: translateY(-2px); }
+  .card video { height: 118px; max-width: 100%; object-fit: contain; display: block; margin: 0 auto 6px; }
+  .card .name { font-weight: 700; font-size: 12px; }
+  .card .meta { font-size: 11px; opacity: .7; margin-top: 2px; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="row">
+      <div class="group">
+        <span class="title">✨ 星米桌宠 2.0 · 兜帽基米在线体验台 (28动作)</span>
+        <button id="btn-idle" class="active" onclick="goIdle()">待机(96向)</button>
+        <button id="btn-sit-ledge" class="mint" onclick="goSitLedge()">窗沿坐下</button>
+        <button id="btn-sit-chair" class="pink" onclick="goSitChair()">原地坐椅</button>
+        <button id="btn-sleep-win" onclick="goSleep(true)">窗沿打盹</button>
+        <button id="btn-sleep-floor" onclick="goSleep(false)">原地打盹</button>
+        <button id="btn-patrol" onclick="togglePatrol()">巡逻：关</button>
+        <button id="btn-peek" onclick="playPeekCombo()">偷瞄溜出</button>
+        <button id="btn-approval" class="warn" onclick="goApproval()">待审批(进/出)</button>
+        <button id="btn-pat" onclick="goPatHead()">摸头(站/坐)</button>
+        <button id="btn-poke" onclick="goPokeShy()">连戳(站/坐)</button>
+        <button id="btn-cheer" onclick="goDoneCheer()">完成欢呼</button>
+        <button id="btn-error" class="danger" onclick="goErrorDizzy()">报错(站/坐)</button>
+        <button id="btn-dragfull" onclick="playFullDragShowcase()">拎起连招</button>
+        <button id="btn-herofall" class="mint" onclick="playHeroFallShowcase()">高空英雄落</button>
+        <button id="btn-goodbye" class="pink" onclick="playGoodbyeMagic()">魔术再见退场</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="group">
+        <button id="btn-gaze" class="active" onclick="toggleGaze()">鼠标追踪：96向开启</button>
+        <button id="btn-dropmode" class="active" onclick="toggleDropMode()">落点：全屏重力吸附(默认)</button>
+        <button id="btn-winfall" class="active" onclick="toggleWinFallMode()">窗失稳：智能落体(微屈/英雄)</button>
+        <button id="btn-togglewin" onclick="toggleSimWindow()">关闭/重开窗口</button>
+        <button id="btn-speed" onclick="toggleSpeed()">过渡倍速：1.5x</button>
+      </div>
+      <div class="group">
+        <button onclick="document.body.className=''">深色</button>
+        <button onclick="document.body.className='light'">浅色</button>
+        <button onclick="document.body.className='grid'">透明格</button>
+        <button onclick="setPetHeight(210)">210px</button>
+        <button onclick="setPetHeight(265)">265px</button>
+        <button onclick="setPetHeight(320)">320px</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <div class="pill" id="status">当前状态：待机呼吸（在沙盒里移动鼠标看 96 向追眼，或直接拎起猫猫、拖动模拟小窗体验！）</div>
+    <div class="pill tip">✨ 拖动下方小窗到高处点红点关窗 → 看高空三点英雄落地；放低处关窗 → 看柔和微屈膝落地！</div>
+  </div>
+
+  <div class="sandbox" id="sandbox">
+    <div class="hint-corner">
+      💡 <b>在线互动体验玩法：</b><br>
+      • <b>直接撸猫</b>：鼠标在附近画圈体验 <b>96 向追眼</b>；单击头顶<b>摸头</b>；三连戳身体<b>炸毛</b>；按住猫猫拎起拖拽体验单摆与变蔫！<br>
+      • <b>爬窗与自由落体</b>：点「窗沿坐下」后，按住下方模拟窗口标题栏拖高再点红点关窗 → 看<b>高空三点英雄着地</b>（放低关窗看微屈膝着地）。<br>
+      • <b>全动作一览</b>：点击顶部按钮体验连招，或下拉到页面下方任意点击 <b>28 张动作卡片</b>直接预览（桌面完整版还支持真实窗口/AGY 输入框落脚与双面数据看板）。
+    </div>
+    <div class="gaze-hud" id="gazeHud">👁️ 96向追踪就绪 · 鼠标靠近猫猫画圈试试</div>
+
+    <div class="sim-window" id="simWin">
+      <div class="sim-titlebar" id="simTitlebar" title="按住标题栏可自由拖动窗口；往上顶到边界或点红/黄点测试失稳下落！">
+        <div class="dot win-btn" id="winCloseBtn" style="background:#ff5f56" title="关闭窗口（测试脚下踏空）"></div>
+        <div class="dot win-btn" id="winMinBtn" style="background:#ffbd2e" title="最小化窗口（测试脚下踏空）"></div>
+        <div class="dot win-btn" id="winResetBtn" style="background:#27c93f" title="复位窗口到默认位置"></div>
+        <span>Antigravity IDE — 按住标题栏可拖动 · 顶上屏顶或点红点关窗实测下落！</span>
+      </div>
+      <div class="sim-body">
+        // 实测自由落体双档着地：<br>
+        // 1. 让猫猫「窗沿坐下」「窗沿打盹」或站在窗顶后，按住上方标题栏自由拖动<br>
+        // 2. 把窗口拖高（落差 &gt; 220px）再点红点关窗 / 顶屏挤落 → 触发「高空三点英雄着地」！<br>
+        // 3. 把窗口放低（落差 ≤ 220px）再点红点关窗 → 触发「柔和微微屈膝落地」（零假Q弹）！
+      </div>
+    </div>
+
+    <div id="petRoot">
+      <div id="speechBubble"></div>
+      <div id="zzzLayer"><span class="zzz">Z</span><span class="zzz">z</span><span class="zzz">z</span></div>
+      <div id="petBounce">
+        <div id="petMotion">
+          <img id="chairProp" alt="Swivel Chair Prop" />
+          <canvas id="gazeIdleCanvas" class="gaze-layer"></canvas>
+          <canvas id="gazeSitCanvas" class="gaze-layer"></canvas>
+          <div id="hitBox"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="taskbar">
+      <span>⊞ Windows 模拟任务栏底边</span>
+      <span>28 条透明 WebM (14.18MB) + 双 96 向图集 (3.94MB) + 转椅道具 (61KB) = 18.18MB 完全体全家桶</span>
+    </div>
+  </div>
+
+  <div class="grid-gallery" id="gallery"></div>
+
+<script>
+const ASSET_BASE = './assets/skins/' + encodeURIComponent('skin2_兜帽星米') + '/';
+const REF_STAND_H = 656;
+const REF_CX = 625;
+const REF_FOOT_Y = 703;
+const SIT_HIP_Y = 540;
+const SLEEP_FLAT_Y = 661;
+const PINCH_X = 674;
+const PINCH_Y = 148;
+const PEEK_WALL_X = 895;
+
+const CLIPS = {
+  idle:            { file: 'hooded_idle_test_360h.webm',    rect: [344,  10,  836, 720], title: '1. 待机呼吸 (idle)',             meta: '5s 循环 · 458KB' },
+  idle_to_sit:     { file: '02_idle_to_sit_360h.webm',      rect: [354,   0,  886, 720], title: '2. 过渡·待机→坐下',              meta: '4s 窗沿/滑椅 · 470KB' },
+  sit_work:        { file: '02_sit_work_360h.webm',         rect: [330,  14,  852, 714], title: '3. 工作态乖乖坐 (sit_work)',     meta: '4s 96向支持 · 392KB' },
+  sit_pat_head:    { file: '02_sit_pat_head_360h.webm',     rect: [360,  30,  846, 714], title: '4. 坐姿摸头飞机耳 (NEW)',        meta: '4s 原地不站起 · 409KB' },
+  sit_poke_shy:    { file: '02_sit_poke_shy_360h.webm',     rect: [360,  17,  874, 715], title: '5. 坐姿连戳抗议 (NEW)',          meta: '4s 别打扰干活 · 433KB' },
+  sit_error_dizzy: { file: '02_sit_error_dizzy_360h.webm',  rect: [340,   4,  926, 714], title: '6. 坐姿工作预警/报错 (NEW)',     meta: '4s 纯黑袖蚊香 · 516KB' },
+  sit_to_idle:     { file: '02_sit_to_idle_360h.webm',      rect: [362,   0,  918, 720], title: '7. 过渡·坐起→站立',              meta: '4s 窗沿/滑椅 · 480KB' },
+  idle_to_sleep:   { file: '02_idle_to_sleep_v2_360h.webm', rect: [250,  14, 1040, 720], title: '8. 过渡·水平趴下入睡',           meta: '4s 平地贴窗 · 443KB' },
+  sleep_loop:      { file: '02_sleep_loop_v3_360h.webm',    rect: [216, 240, 1050, 678], title: '9. 水平贴窗打盹 v3',             meta: '4s 2px平直 · 390KB' },
+  sleep_to_idle:   { file: '02_sleep_to_idle_v4_360h.webm', rect: [254,  12, 1036, 720], title: '10. 慢伸懒腰起床 v4 (6s丝滑)',  meta: '6s→1.5x丝滑 · 744KB' },
+  walk_right:      { file: '02_walk_right_360h.webm',       rect: [310,  20,  852, 720], title: '11. 3/4轻快猫步 (walk)',         meta: '4s 循环 · 600KB' },
+  peek_popout:     { file: '02_peek_popout_v5_360h.webm',   rect: [342,   2,  912, 720], title: '12. 原版偷瞄→惊喜飞扑 v5',     meta: '4s x=895补耳零滑步 · 414KB' },
+  pat_head:        { file: '02_pat_head_v2_360h.webm',      rect: [358,  30,  846, 720], title: '13. 站姿摸头飞机耳 v2',          meta: '4s 无假手 · 391KB' },
+  poke_shy:        { file: '02_poke_shy_360h.webm',         rect: [344,  24,  928, 720], title: '14. 站姿连戳傲娇',               meta: '4s 鼓腮甩袖 · 409KB' },
+  done_cheer:      { file: '02_done_cheer_360h.webm',       rect: [318,   0,  936, 720], title: '15. 完成小跳比耶',               meta: '4s 庆祝 · 631KB' },
+  error_dizzy:     { file: '02_error_dizzy_v2_360h.webm',   rect: [348,   2,  928, 720], title: '16. 站姿中断报错 v2',            meta: '4s 纯黑袖 · 457KB' },
+  approval_enter:  { file: '02_approval_enter_360h.webm',   rect: [152,   0,  942, 720], title: '17. 待审批·掏牌砸地',            meta: '4s 过渡 · 590KB' },
+  approval_loop:   { file: '02_approval_loop_360h.webm',    rect: [298,  20,  928, 720], title: '18. 待审批·搭肘等批',            meta: '4s 循环 · 385KB' },
+  approval_exit:   { file: '02_approval_exit_360h.webm',    rect: [164,   0, 1004, 720], title: '19. 待审批·收牌藏回 (NEW)',      meta: '4s 零瞬移 · 495KB' },
+  drag_struggle:   { file: '02_drag_struggle_360h.webm',    rect: [210,  74, 1132, 674], title: '20. 拎起·真猫挥爪',              meta: '4s 循环 · 894KB' },
+  drag_to_limp:    { file: '02_drag_to_limp_360h.webm',     rect: [208,  60, 1120, 704], title: '21. 过渡·叹气变蔫',              meta: '4s 过渡 · 691KB' },
+  drag_limp:       { file: '02_drag_limp_ai_360h.webm',     rect: [242, 147, 1082, 677], title: '22. 拎起·倒U液态猫',             meta: '4s 循环 · 652KB' },
+  drag_land:       { file: '02_drag_land_v4_360h.webm',     rect: [220,  26, 1074, 720], title: '23. 挣扎态猫落地 v4',            meta: '4s 零削耳 · 594KB' },
+  drag_limp_land:  { file: '02_drag_limp_land_v4_360h.webm',rect: [246,  24, 1066, 720], title: '24. 蔫掉态猫落地 v4 (消抓痕)',   meta: '4s 松手平背 · 587KB' },
+  fall_loop:       { file: '02_fall_loop_360h.webm',        rect: [310,  18,  890, 720], title: '25. 通用自由落体循环 (NEW)',     meta: '4s 零抓痕 · 542KB' },
+  fall_land:       { file: '02_fall_land_360h.webm',        rect: [306,  18,  900, 720], title: '26. 常规微屈膝落地 (NEW)',       meta: '4s 替代Q弹 · 454KB' },
+  fall_land_hero:  { file: '02_fall_land_hero_v2_360h.webm',rect: [314,  19,  914, 719], title: '27. 高空三点英雄着地 (NEW)',     meta: '4s 大落差帅落 · 494KB' },
+  goodbye_magic:   { file: '02_goodbye_magic_v2_360h.webm', rect: [298,  17, 1074, 719], title: '28. 魔术星空布退场 (NEW)',       meta: '4s 全透零残影 · 503KB' },
+};
+
+const GAZE_SPEC = {
+  idle: { file: '02_idle_gaze_96_sheet.webp', cols: 12, rows: 8, count: 96, cellW: 226, cellH: 360, rect: [396, 14, 834, 716] },
+  sit:  { file: '02_sit_gaze_96_sheet.webp',  cols: 12, rows: 8, count: 96, cellW: 226, cellH: 360, rect: [408,  6, 848, 710] },
+};
+
+const sandbox = document.getElementById('sandbox');
+const petRoot = document.getElementById('petRoot');
+const petBounce = document.getElementById('petBounce');
+const petMotion = document.getElementById('petMotion');
+const chairProp = document.getElementById('chairProp');
+chairProp.src = ASSET_BASE + '02_chair_prop.png';
+const hitBox = document.getElementById('hitBox');
+const statusEl = document.getElementById('status');
+const gazeHud = document.getElementById('gazeHud');
+const speechBubble = document.getElementById('speechBubble');
+const zzzLayer = document.getElementById('zzzLayer');
+const simWin = document.getElementById('simWin');
+const simTitlebar = document.getElementById('simTitlebar');
+const winCloseBtn = document.getElementById('winCloseBtn');
+const winMinBtn = document.getElementById('winMinBtn');
+const winResetBtn = document.getElementById('winResetBtn');
+const gazeCanvases = {
+  idle: document.getElementById('gazeIdleCanvas'),
+  sit:  document.getElementById('gazeSitCanvas'),
+};
+
+let petH = 265;
+let mirror = false;
+let gazeEnabled = true;
+let dropMode = 'gravity';
+let winFallMode = 'auto'; // 'auto' (dy>220 hero else soft knee-bend) | 'soft'
+let simWinOpen = true;
+let winDrag = null;
+let transSpeed = 1.5;
+const HERO_LAND_MIN_DROP_PX = 220;
+const FREEFALL_MIN_DROP_PX = 115;
+let curKey = 'idle';
+let clipSeq = 0; // Guards async seeked swap against race conditions!
+let posture = 'stand';   // 'stand' | 'sit_ledge' | 'sit_chair' | 'sleep' | 'approval'
+let surfaceY = 514;
+let petX = 880;
+let petY = 514;
+let isDragging = false;
+let dragPhase = 'none';
+let dragTimer = null;
+let animRaf = null;
+let yAnimRaf = null;
+let chairTimer = null;
+let goodbyeSparkTimer = null;
+let goodbyeReenterTimer = null;
+let swingAngle = 0, swingVel = 0;
+let lastMouseX = 0, mouseVx = 0;
+let dropAnim = null;
+let bubbleTimer = null;
+
+// Patrol state
+let patrolOn = false;
+let patrolDir = -1;
+let patrolTurning = false;
+let patrolPauseUntil = 0;
+let patrolTimer = null;
+
+// Click / poke counter
+let pokeTimes = [];
+let clickDownX = 0, clickDownY = 0;
+let clickMoved = false;
+let lastTapTime = 0;
+
+// 96-direction gaze state
+const gazeSheets = { idle: null, sit: null };
+let activeGazeMode = null;
+let lastGazeIdx = -1;
+let pointerInSandbox = false;
+let pointerSX = 0, pointerSY = 0;
+
+for (const mode of ['idle', 'sit']) {
+  const img = new Image();
+  img.onload = () => {
+    gazeSheets[mode] = img;
+    gazeCanvases[mode].width = GAZE_SPEC[mode].cellW;
+    gazeCanvases[mode].height = GAZE_SPEC[mode].cellH;
+  };
+  img.src = ASSET_BASE + GAZE_SPEC[mode].file;
+}
+
+const videos = {};
+for (const [key, cfg] of Object.entries(CLIPS)) {
+  const v = document.createElement('video');
+  v.src = ASSET_BASE + cfg.file;
+  v.muted = true;
+  v.playsInline = true;
+  v.preload = 'auto';
+  petMotion.appendChild(v);
+  videos[key] = v;
+}
+
+const gallery = document.getElementById('gallery');
+for (const [key, cfg] of Object.entries(CLIPS)) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `<video src="${ASSET_BASE + cfg.file}" autoplay loop muted playsinline></video><div class="name">${cfg.title}</div><div class="meta">${cfg.meta}</div>`;
+  card.onclick = () => {
+    stopPatrol(); cancelAllMotion(); hideGaze(); setChair(false);
+    setActiveBtn(''); mirror = false;
+    const isLoop = ['idle','approval_loop','drag_struggle','drag_limp','sit_work','walk_right','sleep_loop','fall_loop'].includes(key);
+    const isSit = ['sit_work','sit_pat_head','sit_poke_shy','sit_error_dizzy'].includes(key);
+    posture = isSit ? 'sit_chair' : (key === 'sleep_loop' ? 'sleep' : (key === 'approval_loop' ? 'approval' : 'stand'));
+    if (isSit) setChair(true, false);
+    showClip(key, cfg.title, isLoop, isLoop ? 1.0 : transSpeed, isLoop ? null : () => {
+      if (isSit) showClip('sit_work', '工作态乖乖坐（96向支持）', true, 1.0);
+      else playIdleImmediate();
+    });
+  };
+  gallery.appendChild(card);
+}
+
+function getScale() { return petH / REF_STAND_H; }
+function getSitHipOffsetPx() { return (REF_FOOT_Y - SIT_HIP_Y) * getScale(); }
+function getSleepFlatOffsetPx() { return (REF_FOOT_Y - SLEEP_FLAT_Y) * getScale(); }
+function isSeated() { return posture === 'sit_ledge' || posture === 'sit_chair'; }
+
+function layoutVideos() {
+  const S = getScale();
+  for (const [key, cfg] of Object.entries(CLIPS)) {
+    const [x0, y0, x1, y1] = cfg.rect;
+    const v = videos[key];
+    v.style.width  = ((x1 - x0) * S).toFixed(2) + 'px';
+    v.style.height = ((y1 - y0) * S).toFixed(2) + 'px';
+    v.style.left   = ((x0 - REF_CX) * S).toFixed(2) + 'px';
+    v.style.top    = ((y0 - REF_FOOT_Y) * S).toFixed(2) + 'px';
+  }
+  for (const mode of ['idle', 'sit']) {
+    const [x0, y0, x1, y1] = GAZE_SPEC[mode].rect;
+    const c = gazeCanvases[mode];
+    c.style.width  = ((x1 - x0) * S).toFixed(2) + 'px';
+    c.style.height = ((y1 - y0) * S).toFixed(2) + 'px';
+    c.style.left   = ((x0 - REF_CX) * S).toFixed(2) + 'px';
+    c.style.top    = ((y0 - REF_FOOT_Y) * S).toFixed(2) + 'px';
+  }
+  const chairH = 485 * S;
+  const chairW = chairH * (204 / 360);
+  chairProp.style.width  = chairW.toFixed(1) + 'px';
+  chairProp.style.height = chairH.toFixed(1) + 'px';
+  chairProp.style.left   = ((646 - REF_CX) * S - chairW / 2).toFixed(1) + 'px';
+  chairProp.style.top    = (-chairH + 14 * S).toFixed(1) + 'px';
+
+  hitBox.style.left   = (-95 * S * 2.1).toFixed(1) + 'px';
+  hitBox.style.width  = (190 * S * 2.1).toFixed(1) + 'px';
+  hitBox.style.top    = (-petH - 10).toFixed(1) + 'px';
+  hitBox.style.height = (petH + 20).toFixed(1) + 'px';
+  speechBubble.style.top = (-petH - 18).toFixed(1) + 'px';
+  zzzLayer.style.top = (-petH * 0.56).toFixed(1) + 'px';
+
+  const px = (PINCH_X - REF_CX) * S;
+  const py = (PINCH_Y - REF_FOOT_Y) * S;
+  petMotion.style.transformOrigin = `${px.toFixed(1)}px ${py.toFixed(1)}px`;
+
+  if (posture === 'sit_ledge') petY = surfaceY + getSitHipOffsetPx();
+  else if (posture === 'sleep') petY = surfaceY + getSleepFlatOffsetPx();
+  else petY = surfaceY;
+  updateTransform();
+}
+
+function setChair(visible, withSquish = false) {
+  if (chairTimer) { clearTimeout(chairTimer); chairTimer = null; }
+  if (goodbyeSparkTimer) { clearTimeout(goodbyeSparkTimer); goodbyeSparkTimer = null; }
+  if (goodbyeReenterTimer) { clearTimeout(goodbyeReenterTimer); goodbyeReenterTimer = null; }
+  chairProp.classList.remove('squish');
+  if (visible) {
+    chairProp.classList.add('in');
+    if (withSquish) {
+      chairTimer = setTimeout(() => {
+        chairProp.classList.remove('squish');
+        void chairProp.offsetWidth;
+        chairProp.classList.add('squish');
+      }, 360);
+    }
+  } else {
+    chairProp.classList.remove('in');
+  }
+}
+
+function tweenPetPos(toX, toY, delayMs, durationMs) {
+  if (yAnimRaf) { cancelAnimationFrame(yAnimRaf); yAnimRaf = null; }
+  const startTime = performance.now() + delayMs;
+  let captured = false, fromX = petX, fromY = petY;
+  function step(now) {
+    if (now < startTime) { yAnimRaf = requestAnimationFrame(step); return; }
+    if (!captured) { captured = true; fromX = petX; fromY = petY; }
+    const p = Math.min(1, (now - startTime) / durationMs);
+    const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    petX = fromX + (toX - fromX) * ease;
+    petY = fromY + (toY - fromY) * ease;
+    updateTransform();
+    if (p < 1) yAnimRaf = requestAnimationFrame(step);
+    else yAnimRaf = null;
+  }
+  yAnimRaf = requestAnimationFrame(step);
+}
+
+function updateTransform() {
+  petRoot.style.transform = `translate(${petX.toFixed(1)}px, ${petY.toFixed(1)}px)`;
+  const mx = mirror ? -1 : 1;
+  petMotion.style.transform = `scaleX(${mx}) rotate(${swingAngle.toFixed(2)}deg)`;
+}
+
+function say(text, sec = 2.6) {
+  speechBubble.textContent = text;
+  speechBubble.classList.add('show');
+  if (bubbleTimer) clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(() => speechBubble.classList.remove('show'), sec * 1000);
+}
+
+function triggerQBounce() {
+  petBounce.classList.remove('q-boing');
+  void petBounce.offsetWidth;
+  petBounce.classList.add('q-boing');
+}
+
+function spawnStarParticles(sx, sy, count = 4) {
+  const colors = ['#74b9ff', '#a29bfe', '#c56cf0', '#70a1ff', '#ffeaa7'];
+  for (let i = 0; i < count; i++) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.classList.add('star-fx');
+    svg.style.left = sx + 'px';
+    svg.style.top = sy + 'px';
+    const ang = (Math.PI * 2 * i / count) + (Math.random() - 0.5) * 0.7;
+    const dist = 26 + Math.random() * 28;
+    svg.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+    svg.style.setProperty('--dy', (Math.sin(ang) * dist - 14).toFixed(1) + 'px');
+    const c = colors[Math.floor(Math.random() * colors.length)];
+    svg.innerHTML = `<path fill="${c}" d="M12 1 L14.8 9.2 L23 12 L14.8 14.8 L12 23 L9.2 14.8 L1 12 L9.2 9.2 Z"/>`;
+    sandbox.appendChild(svg);
+    setTimeout(() => svg.remove(), 720);
+  }
+}
+
+function setActiveBtn(id) {
+  document.querySelectorAll('.topbar button[id^="btn-"]').forEach(b => {
+    if (!['btn-gaze','btn-dropmode','btn-winfall','btn-togglewin','btn-speed','btn-patrol'].includes(b.id)) b.classList.remove('active');
+  });
+  const el = document.getElementById(id);
+  if (el) el.classList.add('active');
+}
+
+function hideGaze(keepVideoHidden = false) {
+  if (!activeGazeMode) return;
+  gazeCanvases.idle.classList.remove('show');
+  gazeCanvases.sit.classList.remove('show');
+  if (!keepVideoHidden && videos[curKey]) {
+    videos[curKey].classList.add('show');
+    videos[curKey].play().catch(() => {});
+  }
+  activeGazeMode = null;
+  lastGazeIdx = -1;
+}
+
+function updateGazeFrame() {
+  const eligible = gazeEnabled && !isDragging && !dropAnim && !patrolOn && !mirror && pointerInSandbox && (curKey === 'idle' || curKey === 'sit_work');
+  if (!eligible) {
+    hideGaze();
+    if (!gazeEnabled) gazeHud.textContent = '👁️ 96向追踪已关闭';
+    else if (curKey !== 'idle' && curKey !== 'sit_work') gazeHud.textContent = `👁️ 当前动作：${CLIPS[curKey]?.title || curKey}`;
+    else gazeHud.textContent = '👁️ 96向追踪就绪 · 鼠标靠近猫猫画圈试试';
+    return;
+  }
+  const mode = (curKey === 'sit_work') ? 'sit' : 'idle';
+  const sheet = gazeSheets[mode];
+  if (!sheet) return;
+
+  const eyeX = petX;
+  const eyeY = petY - petH * 0.64;
+  const dx = pointerSX - eyeX;
+  const dy = pointerSY - eyeY;
+  const dist = Math.hypot(dx, dy);
+
+  if (dist < 32 || dist > 480) {
+    hideGaze();
+    gazeHud.textContent = dist < 32 ? '👁️ 鼠标在脸部盲区（恢复自然眨眼）' : '👁️ 96向追踪就绪 · 鼠标靠近猫猫画圈试试';
+    return;
+  }
+
+  const deg = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+  let idx;
+  if (lastGazeIdx >= 0 && activeGazeMode === mode) {
+    const prevDeg = lastGazeIdx * 3.75;
+    const diff = Math.abs(((deg - prevDeg + 540) % 360) - 180);
+    idx = (diff < 2.2) ? lastGazeIdx : (Math.round(deg / 3.75) % 96);
+  } else {
+    idx = Math.round(deg / 3.75) % 96;
+  }
+
+  if (idx !== lastGazeIdx || activeGazeMode !== mode) {
+    lastGazeIdx = idx;
+    const spec = GAZE_SPEC[mode];
+    const col = idx % spec.cols;
+    const row = Math.floor(idx / spec.cols);
+    const ctx = gazeCanvases[mode].getContext('2d');
+    ctx.clearRect(0, 0, spec.cellW, spec.cellH);
+    ctx.drawImage(sheet, col * spec.cellW, row * spec.cellH, spec.cellW, spec.cellH, 0, 0, spec.cellW, spec.cellH);
+  }
+
+  if (activeGazeMode !== mode) {
+    gazeCanvases.idle.classList.toggle('show', mode === 'idle');
+    gazeCanvases.sit.classList.toggle('show', mode === 'sit');
+    videos[curKey].classList.remove('show');
+    videos[curKey].pause();
+    activeGazeMode = mode;
+  }
+  const octNames = ['上','右上','右','右下','下','左下','左','左上'];
+  const oct = octNames[Math.round(deg / 45) % 8];
+  const sitSuffix = (mode === 'sit') ? (posture === 'sit_chair' ? '坐椅' : '坐窗沿') : '站姿';
+  gazeHud.textContent = `👁️ ${sitSuffix} 96向追踪 · 帧 #${String(idx).padStart(2,'0')}/95 (${deg.toFixed(1)}° ${oct})`;
+}
+
+// ZERO-FLASH & ZERO-BLANK DOUBLE-BUFFERED CLIP SWITCHER:
+// Keeps the old frame visible until target's actual frame 0 is decoded & presented via requestVideoFrameCallback!
+function showClip(key, label, loop, rate = 1.0, onEnded = null) {
+  const mySeq = ++clipSeq;
+  curKey = key;
+  zzzLayer.classList.toggle('show', key === 'sleep_loop');
+  statusEl.textContent = '当前状态：' + label;
+
+  const target = videos[key];
+  for (const [k, v] of Object.entries(videos)) {
+    v.onended = null;
+    if (k !== key) v.classList.remove('staging');
+  }
+  target.loop = !!loop;
+  target.playbackRate = rate;
+
+  // Same-clip retrigger while already visible on screen: replay in place with zero blank!
+  if (target.classList.contains('show') && !activeGazeMode) {
+    try { target.currentTime = 0; } catch (_) {}
+    if (onEnded) target.onended = () => { if (mySeq === clipSeq) onEnded(); };
+    target.play().catch(() => {});
+    updateTransform();
+    updateGazeFrame();
+    return;
+  }
+
+  const commitSwap = () => {
+    if (mySeq !== clipSeq) return;
+    target.classList.remove('staging');
+    target.classList.add('show');
+    hideGaze(true);
+    const toReset = [];
+    for (const [k, v] of Object.entries(videos)) {
+      if (k !== key) {
+        v.classList.remove('show', 'staging');
+        v.pause();
+        if (v.readyState >= 1 && v.currentTime > 0.02) toReset.push(v);
+      }
+    }
+    if (onEnded) target.onended = () => { if (mySeq === clipSeq) onEnded(); };
+    updateTransform();
+    updateGazeFrame();
+    // Pre-park hidden clips at t=0 after the swap frame commits so next switch is instant
+    if (toReset.length) {
+      setTimeout(() => {
+        for (const v of toReset) {
+          if (!v.classList.contains('show') && !v.classList.contains('staging')) {
+            try { v.currentTime = 0; } catch (_) {}
+          }
+        }
+      }, 30);
+    }
+  };
+
+  const revealWhenPainted = () => {
+    if (mySeq !== clipSeq) return;
+    let swapped = false;
+    const finish = () => { if (!swapped) { swapped = true; commitSwap(); } };
+
+    // Stage behind current visible frame at opacity 0.001 so Chromium decodes & uploads frame 0 immediately
+    target.classList.add('staging');
+    target.play().catch(() => {});
+
+    if (typeof target.requestVideoFrameCallback === 'function') {
+      let retries = 0;
+      const waitFrame = (_now, meta) => {
+        if (mySeq !== clipSeq || swapped) return;
+        // Guard against Chromium briefly presenting a stale tail frame right after seek-to-0
+        if (meta && meta.mediaTime > 0.5 && target.currentTime < 0.25 && retries < 2) {
+          retries++;
+          target.requestVideoFrameCallback(waitFrame);
+          return;
+        }
+        finish();
+      };
+      target.requestVideoFrameCallback(waitFrame);
+    } else {
+      requestAnimationFrame(() => requestAnimationFrame(finish));
+    }
+    setTimeout(finish, 180);
+  };
+
+  if (target.readyState >= 1 && target.currentTime > 0.03) {
+    let seekDone = false;
+    const afterSeek = () => { if (!seekDone) { seekDone = true; revealWhenPainted(); } };
+    target.addEventListener('seeked', afterSeek, { once: true });
+    try { target.currentTime = 0; } catch (_) { afterSeek(); }
+    setTimeout(afterSeek, 90);
+  } else {
+    if (target.readyState >= 1 && target.currentTime > 0) {
+      try { target.currentTime = 0; } catch (_) {}
+    }
+    revealWhenPainted();
+  }
+}
+
+function getSurfaces() {
+  const sb = sandbox.getBoundingClientRect();
+  const win = simWin.getBoundingClientRect();
+  return {
+    floorY: sb.height - 42,
+    winOpen: simWinOpen,
+    winLeft: win.left - sb.left,
+    winRight: win.right - sb.left,
+    winTopY: win.top - sb.top,
+    winW: win.width,
+    winH: win.height,
+    sbW: sb.width,
+    sbH: sb.height,
+  };
+}
+
+function isPetAnchoredOnWin() {
+  if (!simWinOpen || isDragging || dropAnim) return false;
+  if (posture === 'sit_chair') return false;
+  const s = getSurfaces();
+  return Math.abs(surfaceY - s.winTopY) < 22 && petX >= s.winLeft - 14 && petX <= s.winRight + 14;
+}
+
+function ensureSimWinVisible() {
+  if (!simWinOpen) {
+    simWinOpen = true;
+    simWin.classList.remove('closed');
+    const btn = document.getElementById('btn-togglewin');
+    if (btn) { btn.textContent = '关闭/重开窗口'; btn.classList.remove('warn'); }
+  }
+}
+
+function resetSimWinPos() {
+  ensureSimWinVisible();
+  simWin.style.left = '72px';
+  simWin.style.top = '320px';
+  if (isPetAnchoredOnWin()) {
+    const s = getSurfaces();
+    petX = (s.winLeft + s.winRight) / 2 + 20;
+    surfaceY = s.winTopY;
+    if (posture === 'sit_ledge') petY = surfaceY + getSitHipOffsetPx();
+    else if (posture === 'sleep') petY = surfaceY + getSleepFlatOffsetPx();
+    else petY = surfaceY;
+    updateTransform();
+  }
+}
+
+function toggleSimWindow() {
+  if (simWinOpen) {
+    closeSimWindow('closed');
+  } else {
+    ensureSimWinVisible();
+    say('窗口重新打开啦，可以拖上去或点「窗沿坐下」测试~', 2.4);
+  }
+}
+
+function closeSimWindow(reason = 'closed') {
+  if (!simWinOpen) return;
+  const wasOnWin = isPetAnchoredOnWin();
+  simWinOpen = false;
+  simWin.classList.add('closed');
+  const btn = document.getElementById('btn-togglewin');
+  if (btn) { btn.textContent = '重新打开窗口'; btn.classList.add('warn'); }
+  if (wasOnWin) triggerWindowDetached(reason);
+}
+
+function toggleWinFallMode() {
+  winFallMode = (winFallMode === 'auto') ? 'soft' : 'auto';
+  document.getElementById('btn-winfall').textContent = (winFallMode === 'auto')
+    ? '窗失稳：智能落体(微屈/英雄)'
+    : '窗失稳：始终柔和微屈膝';
+}
+
+// Unified free-fall physics engine (used by window detach, ceiling squeeze, high-drop release, and showcase!)
+function startFreeFallTo(targetY, targetX, reasonLabel, forceHero = false, onLandedExtra = null) {
+  stopPatrol(); cancelAllMotion(); hideGaze(); mirror = false;
+  const s = getSurfaces();
+  const startX = petX;
+  const startY = petY;
+  const destX = Math.max(70, Math.min(s.sbW - 70, targetX));
+  surfaceY = targetY;
+  posture = 'stand';
+  setChair(false);
+  zzzLayer.classList.remove('show');
+
+  const dy = Math.max(0, targetY - startY);
+  const useHero = forceHero || (winFallMode === 'auto' && dy > HERO_LAND_MIN_DROP_PX);
+  const fallMs = Math.max(240, Math.min(760, 140 + Math.sqrt(dy) * 28));
+  const popUpPx = reasonLabel.includes('抽空') ? 14 : 0;
+
+  showClip('fall_loop', `${reasonLabel} → 自由落体中 (落差 ${Math.round(dy)}px)…`, true, 1.0);
+
+  const t0 = performance.now();
+  function stepFall(now) {
+    const p = Math.min(1, (now - t0) / fallMs);
+    if (p < 0.14 && popUpPx > 0) {
+      const rp = p / 0.14;
+      petY = startY - Math.sin(rp * Math.PI) * popUpPx;
+    } else {
+      const fp = popUpPx > 0 ? (p - 0.14) / 0.86 : p;
+      petY = startY + (targetY - startY) * (fp * fp);
+      petX = startX + (destX - startX) * fp;
+    }
+    updateTransform();
+    if (p < 1) {
+      dropAnim = requestAnimationFrame(stepFall);
+    } else {
+      dropAnim = null;
+      petY = targetY; petX = destX; swingAngle = 0; updateTransform();
+      const landKey = useHero ? 'fall_land_hero' : 'fall_land';
+      if (useHero) {
+        // Cool landing shockwave star particles on both sides of boots!
+        spawnStarParticles(petX - 28, petY - 8, 5);
+        spawnStarParticles(petX + 28, petY - 8, 5);
+        say('哼，这种高度对我来说轻轻松松——帅气三点着地！', 2.8);
+      } else {
+        spawnStarParticles(petX, petY - 12, 3);
+        say('稳稳屈膝着地~ 差点以为要摔跤啦！', 2.4);
+      }
+      const landTitle = useHero
+        ? `大落差 (${Math.round(dy)}px) → 高空三点式酷炫英雄着地！`
+        : `常规落差 (${Math.round(dy)}px) → 柔和微微屈膝缓冲着地！`;
+      showClip(landKey, landTitle, false, transSpeed, () => {
+        if (onLandedExtra) onLandedExtra();
+        else playIdleImmediate();
+      });
+    }
+  }
+  dropAnim = requestAnimationFrame(stepFall);
+}
+
+function triggerWindowDetached(reason) {
+  const s = getSurfaces();
+  const prevPosture = posture;
+  const reasonTxt = reason === 'squeezed' ? '窗口顶到天花板挤落' : '窗口关闭/最小化抽空';
+  spawnStarParticles(petX, petY - petH * 0.55, 5);
+  say(reason === 'squeezed' ? '哇！头顶挤不下掉下来啦！' : '哎呀！脚下窗口突然抽空啦！', 2.0);
+  // If she was sitting on the ledge, her visual footY is already petY (below winTop); drop smoothly from current petY to taskbar
+  startFreeFallTo(s.floorY, petX, `${reasonTxt}(原态:${prevPosture})`, false);
+}
+
+function playHeroFallShowcase() {
+  stopPatrol(); cancelAllMotion(); setChair(false); hideGaze(); mirror = false;
+  setActiveBtn('btn-herofall');
+  const s = getSurfaces();
+  petX = 760;
+  petY = 175;
+  surfaceY = s.floorY;
+  updateTransform();
+  say('看好了主人——高空自由落体 + 酷炫三点英雄着地！', 2.4);
+  startFreeFallTo(s.floorY, 760, '高空英雄落演示', true);
+}
+
+function cancelAllMotion() {
+  if (dropAnim) { cancelAnimationFrame(dropAnim); dropAnim = null; }
+  if (dragTimer) { clearTimeout(dragTimer); dragTimer = null; }
+  if (yAnimRaf) { cancelAnimationFrame(yAnimRaf); yAnimRaf = null; }
+  if (chairTimer) { clearTimeout(chairTimer); chairTimer = null; }
+  if (goodbyeSparkTimer) { clearTimeout(goodbyeSparkTimer); goodbyeSparkTimer = null; }
+  if (goodbyeReenterTimer) { clearTimeout(goodbyeReenterTimer); goodbyeReenterTimer = null; }
+  swingAngle = 0; swingVel = 0;
+}
+
+// === FULL CLOSED-LOOP STATE-MACHINE BRIDGE (includes approval_exit!) ===
+function ensureStandingThen(afterFn) {
+  stopPatrol(); cancelAllMotion(); mirror = false;
+  const durMs = 4000 / transSpeed;
+  if (posture === 'sit_ledge') {
+    tweenPetPos(petX, surfaceY, durMs * 0.24, durMs * 0.32);
+    showClip('sit_to_idle', '窗沿轻跃站起 (sit_to_idle)…', false, transSpeed, () => {
+      posture = 'stand'; petY = surfaceY; updateTransform();
+      afterFn();
+    });
+  } else if (posture === 'sit_chair') {
+    chairTimer = setTimeout(() => setChair(false), durMs * 0.28);
+    showClip('sit_to_idle', '离开转椅站起 (滑椅自动退场)…', false, transSpeed, () => {
+      setChair(false);
+      posture = 'stand'; petY = surfaceY; updateTransform();
+      afterFn();
+    });
+  } else if (posture === 'sleep') {
+    const wakeDurMs = 6000 / transSpeed;
+    tweenPetPos(petX, surfaceY, wakeDurMs * 0.30, wakeDurMs * 0.12);
+    showClip('sleep_to_idle', '睡醒慢伸大懒腰起床 (6s原片 @ 1.5x = 4s丝滑36fps)…', false, transSpeed, () => {
+      posture = 'stand'; petY = surfaceY; updateTransform();
+      afterFn();
+    });
+  } else if (posture === 'approval') {
+    showClip('approval_exit', '审批处理完成：把金色大牌收进背后 (approval_exit)…', false, transSpeed, () => {
+      posture = 'stand'; petY = surfaceY; updateTransform();
+      afterFn();
+    });
+  } else {
+    setChair(false);
+    posture = 'stand'; petY = surfaceY; updateTransform();
+    afterFn();
+  }
+}
+
+function playIdleImmediate() {
+  setChair(false);
+  posture = 'stand'; mirror = false; petY = surfaceY;
+  setActiveBtn('btn-idle');
+  showClip('idle', '待机呼吸（支持 96 向鼠标视线追踪）', true, 1.0);
+}
+
+function resumeSitWork() {
+  setActiveBtn(posture === 'sit_chair' ? 'btn-sit-chair' : 'btn-sit-ledge');
+  const lbl = posture === 'sit_chair' ? '原地坐椅工作态（96向追踪）' : '窗沿乖乖坐工作态（96向追踪）';
+  showClip('sit_work', lbl, true, 1.0);
+}
+
+function goIdle() {
+  setActiveBtn('btn-idle');
+  ensureStandingThen(() => playIdleImmediate());
+}
+
+function goSitLedge() {
+  setActiveBtn('btn-sit-ledge');
+  ensureSimWinVisible();
+  const s = getSurfaces();
+  // Ensure enough headroom above window before sitting on ledge
+  const minWinTop = Math.ceil(petH * 0.84);
+  if (s.winTopY < minWinTop) { simWin.style.top = minWinTop + 'px'; }
+  const s2 = getSurfaces();
+  const winCenterX = (s2.winLeft + s2.winRight) / 2 + 24;
+  if (posture === 'sit_ledge') { resumeSitWork(); return; }
+  ensureStandingThen(() => {
+    setChair(false);
+    const s3 = getSurfaces();
+    surfaceY = s3.winTopY;
+    const onWin = (petX >= s3.winLeft + 40 && petX <= s3.winRight - 40 && Math.abs(petY - s3.winTopY) < 25);
+    if (!onWin) { petX = (s3.winLeft + s3.winRight) / 2 + 24; petY = s3.winTopY; updateTransform(); }
+    const durMs = 4000 / transSpeed;
+    tweenPetPos(petX, s3.winTopY + getSitHipOffsetPx(), durMs * 0.25, durMs * 0.31);
+    showClip('idle_to_sit', '窗沿坐下：轻蹦收腿 → 臀部稳贴窗口顶沿…', false, transSpeed, () => {
+      const s4 = getSurfaces();
+      posture = 'sit_ledge'; surfaceY = s4.winTopY; petY = s4.winTopY + getSitHipOffsetPx(); updateTransform();
+      resumeSitWork();
+      say('坐稳窗口啦！现在可以直接拖动下面窗口，或点红点关窗测试掉落哦~', 3.0);
+    });
+  });
+}
+
+function goSitChair() {
+  setActiveBtn('btn-sit-chair');
+  const s = getSurfaces();
+  if (posture === 'sit_chair') { setChair(true, true); resumeSitWork(); return; }
+  ensureStandingThen(() => {
+    if (petY < s.floorY - 60) { petX = 880; surfaceY = s.floorY; petY = s.floorY; updateTransform(); }
+    const durMs = 4000 / transSpeed;
+    chairTimer = setTimeout(() => setChair(true, true), durMs * 0.16);
+    showClip('idle_to_sit', '空地坐下：蓝紫星光转椅由虚到实滑入接住！', false, transSpeed, () => {
+      posture = 'sit_chair'; setChair(true, false);
+      resumeSitWork();
+      say('咻——专属转椅滑过来接住啦，坐着也能摸头哦！', 2.8);
+    });
+  });
+}
+
+function goSleep(onWindow) {
+  setActiveBtn(onWindow ? 'btn-sleep-win' : 'btn-sleep-floor');
+  if (onWindow) {
+    ensureSimWinVisible();
+    const sc = getSurfaces();
+    const minTop = Math.ceil(petH * 0.55);
+    if (sc.winTopY < minTop) simWin.style.top = minTop + 'px';
+  }
+  const s = getSurfaces();
+  const targetSurfY = onWindow ? s.winTopY : s.floorY;
+  const targetX = onWindow ? ((s.winLeft + s.winRight) / 2 + 12) : (petX < 540 ? 860 : petX);
+  if (posture === 'sleep' && Math.abs(surfaceY - targetSurfY) < 15) {
+    showClip('sleep_loop', '水平贴边打盹 v3', true, 1.0);
+    return;
+  }
+  ensureStandingThen(() => {
+    surfaceY = targetSurfY; petX = targetX; petY = targetSurfY; updateTransform();
+    const durMs = 4000 / transSpeed;
+    tweenPetPos(petX, targetSurfY + getSleepFlatOffsetPx(), durMs * 0.34, durMs * 0.34);
+    showClip('idle_to_sleep', (onWindow ? '窗沿' : '任务栏') + '水平趴下入睡过渡…', false, transSpeed, () => {
+      posture = 'sleep'; petY = targetSurfY + getSleepFlatOffsetPx(); updateTransform();
+      showClip('sleep_loop', (onWindow ? '窗口顶沿' : '任务栏') + '水平贴地打盹 v3（点她纯黑布耳伸懒腰起床！）', true, 1.0);
+      say(onWindow ? '趴在窗口顶沿补个觉…呼呼…' : '困困…贴平在任务栏打盹…', 2.6);
+    });
+  });
+}
+
+function goApproval() {
+  setActiveBtn('btn-approval');
+  if (posture === 'approval') {
+    // Clicking approval button again acts as "Approved!" -> smooth approval_exit back to idle!
+    ensureStandingThen(() => playIdleImmediate());
+    say('收到放行！大牌子收好咯~', 2.4);
+    return;
+  }
+  ensureStandingThen(() => {
+    showClip('approval_enter', '待审批 ①：掏大金牌双手狠砸（零闪帧）！', false, transSpeed, () => {
+      posture = 'approval';
+      showClip('approval_loop', '待审批 ②：搭肘等批（点其他状态或再点待审批看收牌退场！）', true, 1.0);
+      say('主人！卡在待审批啦，快来看一眼！', 2.8);
+    });
+  });
+}
+
+// SMART POSTURE-AWARE REACTIONS: Stay seated while working, stand while idle!
+function goPatHead() {
+  setActiveBtn('btn-pat');
+  triggerQBounce();
+  if (isSeated()) {
+    showClip('sit_pat_head', '坐姿摸头：原地压飞机耳 + 眯眼微笑晃脚（不打断工作坐姿！）', false, 1.25, () => resumeSitWork());
+    say('嗯哼~ 干活被摸头奖励了，继续努力！', 2.6);
+    return;
+  }
+  ensureStandingThen(() => {
+    showClip('pat_head', '站姿摸头：飞机耳 + 眯眼微笑开心摇尾', false, 1.25, () => playIdleImmediate());
+    say('嗯哼~ 摸头好评，尾巴忍不住甩起来了！', 2.6);
+  });
+}
+
+function goPokeShy() {
+  setActiveBtn('btn-poke');
+  triggerQBounce();
+  if (isSeated()) {
+    showClip('sit_poke_shy', '坐姿连戳抗议：💢 挥黑袖抗议（别打扰我干活！）', false, 1.3, () => resumeSitWork());
+    say('喂！我在认真帮主人干活呢，别捣乱啦！', 2.6);
+    return;
+  }
+  ensureStandingThen(() => {
+    showClip('poke_shy', '站姿连戳抗议：鼓腮帮子 + 💢 + 甩袖傲娇炸毛！', false, 1.3, () => playIdleImmediate());
+    say('喂！别一直戳啦，再戳咬你手哦！', 2.6);
+  });
+}
+
+function goErrorDizzy() {
+  setActiveBtn('btn-error');
+  if (isSeated()) {
+    showClip('sit_error_dizzy', '工作态坐姿预警：上下文超 85% / 命令重试晕一下（纯黑袖不站起！）', false, 1.25, () => resumeSitWork());
+    say('呜哇！工作态上下文有点高/命令重试中，晕一下~', 2.8);
+    return;
+  }
+  ensureStandingThen(() => {
+    showClip('error_dizzy', '站姿彻底报错 / 中断报警 v2（纯黑袖抱头蚊香眼！）', false, 1.25, () => playIdleImmediate());
+    say('呜哇！任务中断报错啦，主人来看看！', 2.8);
+  });
+}
+
+function goDoneCheer() {
+  setActiveBtn('btn-cheer');
+  ensureStandingThen(() => {
+    showClip('done_cheer', '任务完成庆祝：站起元气小跳双比耶 ✌️✌️', false, 1.35, () => playIdleImmediate());
+    say('搞定收工！这次干得超漂亮，快夸我~', 2.8);
+  });
+}
+
+function playPeekCombo() {
+  stopPatrol(); cancelAllMotion(); setChair(false); mirror = false; posture = 'stand';
+  setActiveBtn('btn-peek');
+  const s = getSurfaces();
+  const S = petH / REF_STAND_H;
+  // Exact 0px right-edge flush alignment using manifest.peek_wall_x_720 (895 -> 270px = 0.412*h to REF_CX=625)
+  petX = s.sbW - (PEEK_WALL_X - REF_CX) * S;
+  surfaceY = s.floorY; petY = s.floorY;
+  updateTransform();
+  showClip('peek_popout', '原版 v1 惊喜飞扑精修 (x=895 0px贴墙) → 一气呵成欢快扑出直切 idle（零削耳零滑步！）', false, transSpeed, () => playIdleImmediate());
+}
+
+function playGoodbyeMagic() {
+  setActiveBtn('btn-goodbye');
+  ensureStandingThen(() => {
+    const durMs = 4000 / transSpeed;
+    say('主人拜拜~ 看好星米的魔术星空布大变活猫哦！', 2.4);
+    // Fire blue-violet star particle burst right as the cloth swirls into the 4-point star (ratio 0.86)
+    goodbyeSparkTimer = setTimeout(() => {
+      spawnStarParticles(petX, petY - petH * 0.42, 12);
+    }, durMs * 0.86);
+    showClip('goodbye_magic', '魔术退场：挥手告别 → 星空布盖身 → 空布瘪落 → 缩星消失至 100% 全透明！', false, transSpeed, () => {
+      statusEl.textContent = '当前状态：已彻底消失在纯透明桌面中（实机此处直接 quit() 零闪跳；1.4秒后演示重新偷瞄出场~）';
+      goodbyeReenterTimer = setTimeout(() => {
+        playPeekCombo();
+        say('哼哼，大变活猫演示完毕，星米又回来啦~', 2.4);
+      }, 1400);
+    });
+  });
+}
+
+function playFullDragShowcase() {
+  stopPatrol(); cancelAllMotion(); setChair(false); mirror = false; posture = 'stand';
+  setActiveBtn('btn-dragfull');
+  petX = 760; petY = 260; surfaceY = 260;
+  showClip('drag_struggle', '拎起连招 ①：刚拎起炸毛挥爪', true, 1.0);
+  dragTimer = setTimeout(() => {
+    showClip('drag_to_limp', '拎起连招 ②：最后两爪 → 小叹气白烟变蔫', false, transSpeed, () => {
+      showClip('drag_limp', '拎起连招 ③：彻底蔫掉倒 U 液态猫', true, 1.0);
+      dragTimer = setTimeout(() => runDropTrajectory(true), 2100);
+    });
+  }, 2200);
+}
+
+// === Natural Patrol Walking ===
+function stopPatrol() {
+  if (!patrolOn) return;
+  patrolOn = false; patrolTurning = false;
+  if (patrolTimer) { cancelAnimationFrame(patrolTimer); patrolTimer = null; }
+  const btn = document.getElementById('btn-patrol');
+  btn.textContent = '巡逻：关';
+  btn.classList.remove('active');
+  mirror = false; updateTransform();
+}
+
+function togglePatrol() {
+  if (patrolOn) { stopPatrol(); playIdleImmediate(); return; }
+  ensureStandingThen(() => {
+    const s = getSurfaces();
+    surfaceY = s.floorY; petY = s.floorY;
+    if (petX < 520) petX = 860;
+    patrolOn = true; patrolTurning = false;
+    patrolDir = (petX > s.sbW * 0.55) ? -1 : 1;
+    const btn = document.getElementById('btn-patrol');
+    btn.textContent = '巡逻：开';
+    btn.classList.add('active');
+    setActiveBtn('');
+    startWalkDir(patrolDir);
+
+    let lastT = performance.now();
+    function stepPatrol(now) {
+      if (!patrolOn) return;
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      if (patrolTurning) {
+        if (now >= patrolPauseUntil) {
+          patrolTurning = false; patrolDir = -patrolDir;
+          startWalkDir(patrolDir);
+        }
+      } else {
+        petX += patrolDir * 88 * dt;
+        const minX = 530, maxX = s.sbW - 140;
+        if ((patrolDir < 0 && petX <= minX) || (patrolDir > 0 && petX >= maxX)) {
+          petX = Math.max(minX, Math.min(maxX, petX));
+          patrolTurning = true; patrolPauseUntil = now + 170;
+          mirror = false;
+          showClip('idle', '巡逻调头中…（正脸过门 0.17s）', true, 1.0);
+        }
+        updateTransform();
+      }
+      patrolTimer = requestAnimationFrame(stepPatrol);
+    }
+    patrolTimer = requestAnimationFrame(stepPatrol);
+  });
+}
+
+function startWalkDir(dir) {
+  mirror = (dir < 0);
+  showClip('walk_right', dir < 0 ? '悠闲巡逻：向屏幕内侧（左）猫步溜达…' : '悠闲巡逻：向右侧回位猫步溜达…', true, 1.15);
+}
+
+function toggleGaze() {
+  gazeEnabled = !gazeEnabled;
+  const btn = document.getElementById('btn-gaze');
+  btn.textContent = gazeEnabled ? '鼠标追踪：96向开启' : '鼠标追踪：已关闭';
+  btn.classList.toggle('active', gazeEnabled);
+  updateGazeFrame();
+}
+
+function toggleDropMode() {
+  dropMode = (dropMode === 'free') ? 'gravity' : 'free';
+  const btn = document.getElementById('btn-dropmode');
+  btn.textContent = (dropMode === 'gravity') ? '落点：全屏重力吸附(默认)' : '落点：随处微落(转椅)';
+  btn.classList.toggle('active', dropMode === 'gravity');
+}
+
+function toggleSpeed() {
+  const list = [1.5, 1.25, 1.0, 1.8];
+  transSpeed = list[(list.indexOf(transSpeed) + 1) % list.length];
+  document.getElementById('btn-speed').textContent = `过渡倍速：${transSpeed}x`;
+}
+
+function setPetHeight(h) { petH = h; layoutVideos(); }
+
+sandbox.addEventListener('pointermove', (e) => {
+  const sb = sandbox.getBoundingClientRect();
+  pointerInSandbox = true;
+  pointerSX = e.clientX - sb.left; pointerSY = e.clientY - sb.top;
+  if (!isDragging) updateGazeFrame();
+});
+sandbox.addEventListener('pointerleave', () => { pointerInSandbox = false; updateGazeFrame(); });
+
+hitBox.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  hitBox.setPointerCapture(e.pointerId);
+  clickDownX = e.clientX; clickDownY = e.clientY;
+  clickMoved = false;
+});
+
+hitBox.addEventListener('pointermove', (e) => {
+  if (!hitBox.hasPointerCapture(e.pointerId)) return;
+  const moveDist = Math.hypot(e.clientX - clickDownX, e.clientY - clickDownY);
+  if (!isDragging && moveDist > 8) {
+    clickMoved = true;
+    stopPatrol(); cancelAllMotion(); hideGaze(); setChair(false);
+    isDragging = true; mirror = false; posture = 'stand';
+    petRoot.classList.add('dragging');
+    dragPhase = 'struggle';
+    setActiveBtn('');
+    lastMouseX = e.clientX; mouseVx = 0;
+
+    petBounce.style.transition = 'transform 115ms cubic-bezier(.22,1.4,.36,1)';
+    petBounce.style.transform = 'scale(0.90, 1.13)';
+    setTimeout(() => { petBounce.style.transform = 'scale(1, 1)'; setTimeout(() => petBounce.style.transition = '', 120); }, 85);
+
+    showClip('drag_struggle', '拎起一阶段：真猫挥爪挣扎（拖超 3.2 秒自动叹气变蔫！）', true, 1.0);
+    dragTimer = setTimeout(() => {
+      if (!isDragging) return;
+      dragPhase = 'to_limp';
+      showClip('drag_to_limp', '拎起过渡：最后两爪抗议 → 小叹气白烟变蔫…', false, transSpeed, () => {
+        if (!isDragging) return;
+        dragPhase = 'limp';
+        showClip('drag_limp', '拎起二阶段：彻底蔫掉倒 U 液态猫', true, 1.0);
+      });
+    }, 3200);
+    startSwingLoop();
+  }
+
+  if (isDragging) {
+    const sb = sandbox.getBoundingClientRect();
+    const S = getScale();
+    const pinchOffX = (PINCH_X - REF_CX) * S;
+    const pinchOffY = (PINCH_Y - REF_FOOT_Y) * S;
+    const mx = e.clientX - sb.left, my = e.clientY - sb.top;
+    mouseVx = mouseVx * 0.55 + (e.clientX - lastMouseX) * 0.45;
+    lastMouseX = e.clientX;
+    petX = Math.max(70, Math.min(sb.width - 70, mx - pinchOffX));
+    petY = Math.max(120, Math.min(sb.height - 15, my - pinchOffY));
+    surfaceY = petY;
+    updateTransform();
+  }
+});
+
+hitBox.addEventListener('pointerup', (e) => {
+  if (hitBox.hasPointerCapture(e.pointerId)) hitBox.releasePointerCapture(e.pointerId);
+  if (isDragging) {
+    isDragging = false;
+    petRoot.classList.remove('dragging');
+    if (dragTimer) { clearTimeout(dragTimer); dragTimer = null; }
+    const fromLimp = (dragPhase === 'limp' || dragPhase === 'to_limp');
+    dragPhase = 'none';
+    runDropTrajectory(fromLimp);
+    return;
+  }
+
+  if (!clickMoved) {
+    const now = performance.now();
+    const sb = sandbox.getBoundingClientRect();
+    const sx = e.clientX - sb.left, sy = e.clientY - sb.top;
+    spawnStarParticles(sx, sy, 5);
+    triggerQBounce();
+
+    if (posture === 'sleep') {
+      say('唔…伸个大懒腰醒啦！', 2.4);
+      goIdle();
+      return;
+    }
+    if (posture === 'approval') {
+      say('好耶，主人处理审批咯，收牌！', 2.4);
+      goIdle();
+      return;
+    }
+
+    if (now - lastTapTime < 310 && !isSeated()) {
+      lastTapTime = 0; pokeTimes = [];
+      goDoneCheer();
+      return;
+    }
+    lastTapTime = now;
+
+    const relY = petY - sy;
+    if (relY > petH * 0.52) {
+      pokeTimes = [];
+      goPatHead();
+    } else {
+      pokeTimes = pokeTimes.filter(t => now - t < 2600);
+      pokeTimes.push(now);
+      if (pokeTimes.length >= 3) {
+        pokeTimes = [];
+        goPokeShy();
+      } else {
+        const quips = isSeated()
+          ? ['嘘，正在陪主人干活呢~', '别戳啦，会分心的！']
+          : ['干嘛戳我呀~', '再戳我就要炸毛啦！'];
+        say(quips[Math.min(pokeTimes.length - 1, quips.length - 1)], 1.8);
+      }
+    }
+  }
+});
+
+function startSwingLoop() {
+  if (animRaf) cancelAnimationFrame(animRaf);
+  function tick() {
+    if (!isDragging) {
+      swingAngle *= 0.80;
+      if (Math.abs(swingAngle) < 0.08) { swingAngle = 0; updateTransform(); animRaf = null; return; }
+      updateTransform();
+      animRaf = requestAnimationFrame(tick);
+      return;
+    }
+    const targetAngle = Math.max(-26, Math.min(26, mouseVx * 1.15));
+    const acc = (targetAngle - swingAngle) * 0.22 - swingVel * 0.30;
+    swingVel += acc; swingAngle += swingVel; mouseVx *= 0.86;
+    updateTransform();
+    animRaf = requestAnimationFrame(tick);
+  }
+  animRaf = requestAnimationFrame(tick);
+}
+
+function runDropTrajectory(fromLimp) {
+  const s = getSurfaces();
+  const startX = petX, startY = petY;
+  const throwVx = Math.max(-140, Math.min(140, mouseVx * 5.0));
+  const overWin = s.winOpen && (startX >= s.winLeft + 24 && startX <= s.winRight - 24);
+  let targetY, landSurface = '空地微落';
+
+  if (dropMode === 'gravity') {
+    if (overWin && startY <= s.winTopY + 38) { targetY = s.winTopY; landSurface = '窗口顶沿'; }
+    else { targetY = s.floorY; landSurface = '任务栏底边'; }
+  } else {
+    if (overWin && startY <= s.winTopY + 24 && (s.winTopY - startY) < 135) { targetY = s.winTopY; landSurface = '近缘轻吸·窗口顶沿'; }
+    else if (startY < s.floorY && (s.floorY - startY) < 145) { targetY = s.floorY; landSurface = '近缘轻吸·任务栏底边'; }
+    else { targetY = Math.min(s.floorY, startY + 76); landSurface = '随处自由微落'; }
+  }
+
+  surfaceY = targetY;
+  const dy = Math.max(0, targetY - startY);
+  const destX = Math.max(70, Math.min(s.sbW - 70, startX + throwVx * 0.25));
+  const sitOnWinAfter = landSurface.includes('窗口顶沿') ? () => {
+    const sNow = getSurfaces();
+    const durMs = 4000 / transSpeed;
+    tweenPetPos(petX, sNow.winTopY + getSitHipOffsetPx(), durMs * 0.25, durMs * 0.31);
+    showClip('idle_to_sit', '稳稳落窗 → 轻蹦收腿贴臀坐上窗沿…', false, transSpeed, () => {
+      posture = 'sit_ledge'; surfaceY = sNow.winTopY; petY = sNow.winTopY + getSitHipOffsetPx(); updateTransform();
+      resumeSitWork();
+    });
+  } : null;
+
+  // High/medium drop in gravity mode -> unified free-fall + knee-bend / hero landing!
+  if (dropMode === 'gravity' && dy > FREEFALL_MIN_DROP_PX) {
+    startFreeFallTo(targetY, destX, `拎起高空松手(${landSurface})`, false, sitOnWinAfter);
+    return;
+  }
+
+  // Near-ground / free-drop mode -> crisp direct cat landing (drag_land_v4 / drag_limp_land_v4 with instant collar recovery!)
+  const fallMs = Math.max(220, Math.min(540, 200 + Math.sqrt(dy) * 18));
+  const landKey = fromLimp ? 'drag_limp_land' : 'drag_land';
+  showClip(landKey, (fromLimp ? '蔫掉态猫落地 v4(松手消抓痕)' : '挣扎态猫落地 v4') + `（${landSurface}）`, false, transSpeed, () => {
+    if (sitOnWinAfter) sitOnWinAfter();
+    else playIdleImmediate();
+  });
+
+  const t0 = performance.now();
+  function step(now) {
+    const p = Math.min(1, (now - t0) / fallMs);
+    petY = startY + (targetY - startY) * (p * p);
+    petX = Math.max(70, Math.min(s.sbW - 70, startX + throwVx * (1 - Math.pow(1 - p, 2)) * 0.25));
+    swingAngle *= 0.82;
+    updateTransform();
+    if (p < 1) dropAnim = requestAnimationFrame(step);
+    else { dropAnim = null; swingAngle = 0; updateTransform(); }
+  }
+  dropAnim = requestAnimationFrame(step);
+}
+
+// === Draggable & Closable Sim Window (Test window drag / ceiling squeeze / close drop!) ===
+winCloseBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+winCloseBtn.addEventListener('click', (e) => { e.stopPropagation(); closeSimWindow('closed'); });
+winMinBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+winMinBtn.addEventListener('click', (e) => { e.stopPropagation(); closeSimWindow('closed'); });
+winResetBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+winResetBtn.addEventListener('click', (e) => { e.stopPropagation(); resetSimWinPos(); });
+
+simTitlebar.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  simTitlebar.setPointerCapture(e.pointerId);
+  const s = getSurfaces();
+  winDrag = {
+    startClientX: e.clientX,
+    startClientY: e.clientY,
+    origLeft: s.winLeft,
+    origTop: s.winTopY,
+    carryingPet: isPetAnchoredOnWin(),
+    petOffsetX: petX - s.winLeft,
+    petOffsetY: petY - s.winTopY,
+  };
+  simWin.classList.add('dragging-win');
+});
+
+simTitlebar.addEventListener('pointermove', (e) => {
+  if (!winDrag || !simTitlebar.hasPointerCapture(e.pointerId)) return;
+  const s = getSurfaces();
+  const dx = e.clientX - winDrag.startClientX;
+  const dy = e.clientY - winDrag.startClientY;
+  const newLeft = Math.max(0, Math.min(s.sbW - s.winW, winDrag.origLeft + dx));
+  const newTop = Math.max(0, Math.min(s.floorY - 46, winDrag.origTop + dy));
+  simWin.style.left = newLeft.toFixed(1) + 'px';
+  simWin.style.top = newTop.toFixed(1) + 'px';
+
+  if (winDrag.carryingPet) {
+    // Check if ceiling space above window is still enough for current posture
+    const needHeadroom = (posture === 'sleep') ? petH * 0.42 : (posture === 'sit_ledge' ? petH * 0.72 : petH * 0.90);
+    if (newTop < needHeadroom) {
+      winDrag.carryingPet = false;
+      surfaceY = newTop;
+      triggerWindowDetached('squeezed');
+    } else {
+      petX = Math.max(70, Math.min(s.sbW - 70, newLeft + winDrag.petOffsetX));
+      surfaceY = newTop;
+      petY = newTop + winDrag.petOffsetY;
+      updateTransform();
+      updateGazeFrame();
+    }
+  }
+});
+
+simTitlebar.addEventListener('pointerup', (e) => {
+  if (simTitlebar.hasPointerCapture(e.pointerId)) simTitlebar.releasePointerCapture(e.pointerId);
+  winDrag = null;
+  simWin.classList.remove('dragging-win');
+});
+
+layoutVideos();
+playIdleImmediate();
+</script>
+  <footer style="width:100%;max-width:1240px;margin:4px auto 28px;padding:12px 18px;border-radius:14px;background:rgba(24,28,42,.72);color:#cdd8f5;font-size:12.5px;line-height:1.7;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;">
+    <div>
+      <b>星米桌宠 2.0 (Xingmi Desktop Pet 2.0)</b> · 在线网页版仅展示动画与沙盒物理；下载 Windows 桌面正式版可体验真实桌面透明穿透、爬窗/Antigravity 输入框跟打、双面用量看板与音效。
+    </div>
+    <div style="opacity:.85;">
+      演示皮肤「兜帽基米」融合致谢：<a href="https://space.bilibili.com/116292090" target="_blank" rel="noopener" style="color:#9bc4ff;">古明四季</a>（原始形象）× 匿名表情包二创（<a href="https://github.com/lmy414/ai-girl-stickers/issues/133" target="_blank" rel="noopener" style="color:#9bc4ff;">lmy414/ai-girl-stickers #133</a>）× <a href="https://space.bilibili.com/4168597" target="_blank" rel="noopener" style="color:#9bc4ff;">ZipZipPipe（胖次狐）</a>（配色与设定）· 非商业开源演示
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,762 @@
+{
+  "schema_version": "2.0",
+  "skin_id": "skin2_hooded_xingmi",
+  "display_name_private": "兜帽星米",
+  "display_name_public": "兜帽基米",
+  "asset_count": 31,
+  "total_mb": 18.18,
+  "ref_canvas": [
+    1280,
+    720
+  ],
+  "ref_stand_height_px": 656,
+  "ref_center_x": 625,
+  "ref_foot_y": 703,
+  "sit_hip_y_720": 540,
+  "sleep_flat_bottom_y": 661,
+  "pinch_point_720": [
+    674,
+    148
+  ],
+  "peek_wall_x_720": 895,
+  "defaults": {
+    "side_of_screen": "right",
+    "drop_shadow": false,
+    "default_drop_mode": "free",
+    "patrol_turn_pivot_ms": 170,
+    "drag_to_limp_ms": 3200,
+    "hero_land_min_drop_px": 220,
+    "freefall_min_drop_px": 115
+  },
+  "anchor_tweens": {
+    "idle_to_sit_ledge": {
+      "delay_ratio": 0.25,
+      "dur_ratio": 0.31,
+      "dy_720": 163
+    },
+    "sit_to_idle_ledge": {
+      "delay_ratio": 0.24,
+      "dur_ratio": 0.32,
+      "dy_720": -163
+    },
+    "idle_to_sleep": {
+      "delay_ratio": 0.34,
+      "dur_ratio": 0.34,
+      "dy_720": 42
+    },
+    "sleep_to_idle": {
+      "delay_ratio": 0.3,
+      "dur_ratio": 0.12,
+      "dy_720": -42
+    }
+  },
+  "clips": {
+    "idle": {
+      "file": "hooded_idle_test_360h.webm",
+      "category": "loop",
+      "posture": "stand",
+      "loop": true,
+      "recommended_rate": 1.0,
+      "duration_s": 5.0,
+      "fps": 24.0,
+      "video_size": [
+        250,
+        360
+      ],
+      "crop_rect": [
+        344,
+        10,
+        836,
+        720
+      ],
+      "crop_w": 492,
+      "crop_h": 710,
+      "kb": 457.9,
+      "usage": "默认空闲待机呼吸（叠 96 向视线追踪）"
+    },
+    "idle_to_sit": {
+      "file": "02_idle_to_sit_360h.webm",
+      "category": "transition",
+      "posture": "stand",
+      "loop": false,
+      "recommended_rate": 1.5,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        266,
+        360
+      ],
+      "crop_rect": [
+        354,
+        0,
+        886,
+        720
+      ],
+      "crop_w": 532,
+      "crop_h": 720,
+      "kb": 469.9,
+      "usage": "开工坐下过渡（窗沿下沉 +163*S 或空地滑椅接住）"
+    },
+    "sit_work": {
+      "file": "02_sit_work_360h.webm",
+      "category": "loop",
+      "posture": "sit",
+      "loop": true,
+      "recommended_rate": 1.0,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        268,
+        360
+      ],
+      "crop_rect": [
+        330,
+        14,
+        852,
+        714
+      ],
+      "crop_w": 522,
+      "crop_h": 700,
+      "kb": 392.4,
+      "usage": "工作伴学坐姿循环（叠 96 向视线追踪 + SVG 小道具）"
+    },
+    "sit_pat_head": {
+      "file": "02_sit_pat_head_360h.webm",
+      "category": "reaction",
+      "posture": "sit",
+      "loop": false,
+      "recommended_rate": 1.25,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        256,
+        360
+      ],
+      "crop_rect": [
+        360,
+        30,
+        846,
+        714
+      ],
+      "crop_w": 486,
+      "crop_h": 684,
+      "kb": 408.8,
+      "usage": "坐姿摸头反应：原地飞机耳微笑晃脚（不站起）"
+    },
+    "sit_poke_shy": {
+      "file": "02_sit_poke_shy_360h.webm",
+      "category": "reaction",
+      "posture": "sit",
+      "loop": false,
+      "recommended_rate": 1.3,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        266,
+        360
+      ],
+      "crop_rect": [
+        360,
+        17,
+        874,
+        715
+      ],
+      "crop_w": 514,
+      "crop_h": 698,
+      "kb": 433.3,
+      "usage": "坐姿连戳抗议：红💢挥纯黑袖抗议别打扰干活（不站起）"
+    },
+    "sit_error_dizzy": {
+      "file": "02_sit_error_dizzy_360h.webm",
+      "category": "reaction",
+      "posture": "sit",
+      "loop": false,
+      "recommended_rate": 1.25,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        298,
+        360
+      ],
+      "crop_rect": [
+        340,
+        4,
+        926,
+        714
+      ],
+      "crop_w": 586,
+      "crop_h": 710,
+      "kb": 515.7,
+      "usage": "坐姿工作态轻预警：高上下文/工具重试晕一下（不站起）"
+    },
+    "sit_to_idle": {
+      "file": "02_sit_to_idle_360h.webm",
+      "category": "transition",
+      "posture": "sit",
+      "loop": false,
+      "recommended_rate": 1.5,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        278,
+        360
+      ],
+      "crop_rect": [
+        362,
+        0,
+        918,
+        720
+      ],
+      "crop_w": 556,
+      "crop_h": 720,
+      "kb": 480.3,
+      "usage": "坐姿跃起站立（窗沿回升 -163*S 或滑椅退场）"
+    },
+    "idle_to_sleep": {
+      "file": "02_idle_to_sleep_v2_360h.webm",
+      "category": "transition",
+      "posture": "stand",
+      "loop": false,
+      "recommended_rate": 1.5,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        404,
+        360
+      ],
+      "crop_rect": [
+        250,
+        14,
+        1040,
+        720
+      ],
+      "crop_w": 790,
+      "crop_h": 706,
+      "kb": 443.3,
+      "usage": "水平贴窗/贴地入睡过渡（同步微沉 +42*S）"
+    },
+    "sleep_loop": {
+      "file": "02_sleep_loop_v3_360h.webm",
+      "category": "loop",
+      "posture": "sleep",
+      "loop": true,
+      "recommended_rate": 1.0,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        686,
+        360
+      ],
+      "crop_rect": [
+        216,
+        240,
+        1050,
+        678
+      ],
+      "crop_w": 834,
+      "crop_h": 438,
+      "kb": 390.2,
+      "usage": "水平贴边猫球打盹循环（2px 平直底边 + 前端 Zzz）"
+    },
+    "sleep_to_idle": {
+      "file": "02_sleep_to_idle_v4_360h.webm",
+      "category": "transition",
+      "posture": "sleep",
+      "loop": false,
+      "recommended_rate": 1.5,
+      "duration_s": 6.0,
+      "fps": 24.0,
+      "video_size": [
+        398,
+        360
+      ],
+      "crop_rect": [
+        254,
+        12,
+        1036,
+        720
+      ],
+      "crop_w": 782,
+      "crop_h": 708,
+      "kb": 744.1,
+      "usage": "6秒原片144帧慢伸懒腰起床（1.5x=4s@36fps，同步回升 -42*S）"
+    },
+    "peek_popout": {
+      "file": "02_peek_popout_v5_360h.webm",
+      "category": "transition",
+      "posture": "stand",
+      "loop": false,
+      "recommended_rate": 1.5,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        286,
+        360
+      ],
+      "crop_rect": [
+        342,
+        2,
+        912,
+        720
+      ],
+      "crop_w": 570,
+      "crop_h": 718,
+      "kb": 413.9,
+      "peek_wall_x_720": 895,
+      "usage": "原版 v1 惊喜飞扑精修版：右缘 0px 贴墙偷瞄眨眼→一气呵成欢快双爪飞扑直落中心站稳（右墙 x=895，距终态中心 270px=0.412×身高，耳尖无痕补齐零削耳，墙右 100% 纯透明，播完原地直切 idle 零滑步）"
+    },
+    "walk_right": {
+      "file": "02_walk_right_360h.webm",
+      "category": "loop",
+      "posture": "stand",
+      "loop": true,
+      "recommended_rate": 1.15,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        280,
+        360
+      ],
+      "crop_rect": [
+        310,
+        20,
+        852,
+        720
+      ],
+      "crop_w": 542,
+      "crop_h": 700,
+      "kb": 600.1,
+      "usage": "空闲左右巡逻猫步（向右正播，向左临时镜像，小跑可用 1.45x）"
+    },
+    "pat_head": {
+      "file": "02_pat_head_v2_360h.webm",
+      "category": "reaction",
+      "posture": "stand",
+      "loop": false,
+      "recommended_rate": 1.25,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        256,
+        360
+      ],
+      "crop_rect": [
+        358,
+        30,
+        846,
+        720
+      ],
+      "crop_w": 488,
+      "crop_h": 690,
+      "kb": 390.5,
+      "usage": "站姿摸头：飞机耳微笑开心摇尾（零悬空假手）"
+    },
+    "poke_shy": {
+      "file": "02_poke_shy_360h.webm",
+      "category": "reaction",
+      "posture": "stand",
+      "loop": false,
+      "recommended_rate": 1.3,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        302,
+        360
+      ],
+      "crop_rect": [
+        344,
+        24,
+        928,
+        720
+      ],
+      "crop_w": 584,
+      "crop_h": 696,
+      "kb": 408.7,
+      "usage": "站姿连戳 3+ 下傲娇：鼓腮💢甩袖"
+    },
+    "done_cheer": {
+      "file": "02_done_cheer_360h.webm",
+      "category": "reaction",
+      "posture": "stand",
+      "loop": false,
+      "recommended_rate": 1.35,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        310,
+        360
+      ],
+      "crop_rect": [
+        318,
+        0,
+        936,
+        720
+      ],
+      "crop_w": 618,
+      "crop_h": 720,
+      "kb": 630.6,
+      "usage": "任务完成或空闲双击：凌空双比耶欢呼"
+    },
+    "error_dizzy": {
+      "file": "02_error_dizzy_v2_360h.webm",
+      "category": "reaction",
+      "posture": "stand",
+      "loop": false,
+      "recommended_rate": 1.25,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        292,
+        360
+      ],
+      "crop_rect": [
+        348,
+        2,
+        928,
+        720
+      ],
+      "crop_w": 580,
+      "crop_h": 718,
+      "kb": 457.1,
+      "usage": "站姿硬中断报错 / 空闲过载提醒（纯黑袖抱头蚊香眼）"
+    },
+    "approval_enter": {
+      "file": "02_approval_enter_360h.webm",
+      "category": "transition",
+      "posture": "stand",
+      "loop": false,
+      "recommended_rate": 1.5,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        396,
+        360
+      ],
+      "crop_rect": [
+        152,
+        0,
+        942,
+        720
+      ],
+      "crop_w": 790,
+      "crop_h": 720,
+      "kb": 590.1,
+      "usage": "待审批阻塞入场：从背后掏出大金牌双手狠砸"
+    },
+    "approval_loop": {
+      "file": "02_approval_loop_360h.webm",
+      "category": "loop",
+      "posture": "approval",
+      "loop": true,
+      "recommended_rate": 1.0,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        324,
+        360
+      ],
+      "crop_rect": [
+        298,
+        20,
+        928,
+        720
+      ],
+      "crop_w": 630,
+      "crop_h": 700,
+      "kb": 385.3,
+      "usage": "待审批保持循环：搭肘交叉腿等批"
+    },
+    "approval_exit": {
+      "file": "02_approval_exit_360h.webm",
+      "category": "transition",
+      "posture": "approval",
+      "loop": false,
+      "recommended_rate": 1.5,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        420,
+        360
+      ],
+      "crop_rect": [
+        164,
+        0,
+        1004,
+        720
+      ],
+      "crop_w": 840,
+      "crop_h": 720,
+      "kb": 495.2,
+      "usage": "待审批收牌退场：顺手把大金牌收进背后回待机"
+    },
+    "drag_struggle": {
+      "file": "02_drag_struggle_360h.webm",
+      "category": "loop",
+      "posture": "drag",
+      "loop": true,
+      "recommended_rate": 1.0,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        554,
+        360
+      ],
+      "crop_rect": [
+        210,
+        74,
+        1132,
+        674
+      ],
+      "crop_w": 922,
+      "crop_h": 600,
+      "kb": 894.1,
+      "usage": "拎起一阶段：真猫挥爪挣扎（叠实时阻尼单摆）"
+    },
+    "drag_to_limp": {
+      "file": "02_drag_to_limp_360h.webm",
+      "category": "transition",
+      "posture": "drag",
+      "loop": false,
+      "recommended_rate": 1.5,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        510,
+        360
+      ],
+      "crop_rect": [
+        208,
+        60,
+        1120,
+        704
+      ],
+      "crop_w": 912,
+      "crop_h": 644,
+      "kb": 690.9,
+      "usage": "拎起超 3.2 秒过渡：叹气白烟变蔫"
+    },
+    "drag_limp": {
+      "file": "02_drag_limp_ai_360h.webm",
+      "category": "loop",
+      "posture": "drag",
+      "loop": true,
+      "recommended_rate": 1.0,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        572,
+        360
+      ],
+      "crop_rect": [
+        242,
+        147,
+        1082,
+        677
+      ],
+      "crop_w": 840,
+      "crop_h": 530,
+      "kb": 652.2,
+      "usage": "拎起二阶段：彻底蔫掉倒 U 液态猫"
+    },
+    "drag_land": {
+      "file": "02_drag_land_v4_360h.webm",
+      "category": "transition",
+      "posture": "drag",
+      "loop": false,
+      "recommended_rate": 1.5,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        444,
+        360
+      ],
+      "crop_rect": [
+        220,
+        26,
+        1074,
+        720
+      ],
+      "crop_w": 854,
+      "crop_h": 694,
+      "kb": 594.4,
+      "usage": "挣扎态松手猫落地：顺重力直落低蹲猫式缓冲再起身（全帧零削耳）"
+    },
+    "drag_limp_land": {
+      "file": "02_drag_limp_land_v4_360h.webm",
+      "category": "transition",
+      "posture": "drag",
+      "loop": false,
+      "recommended_rate": 1.5,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        424,
+        360
+      ],
+      "crop_rect": [
+        246,
+        24,
+        1066,
+        720
+      ],
+      "crop_w": 820,
+      "crop_h": 696,
+      "usage": "蔫掉态近地松手猫落地：松手 0.4s 内衣领抓痕立刻平整复原，软萌落地站直（全帧零削耳）",
+      "kb": 587.1
+    },
+    "fall_loop": {
+      "file": "02_fall_loop_360h.webm",
+      "category": "loop",
+      "posture": "fall",
+      "loop": true,
+      "recommended_rate": 1.0,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        298,
+        360
+      ],
+      "crop_rect": [
+        310,
+        18,
+        890,
+        720
+      ],
+      "crop_w": 580,
+      "crop_h": 702,
+      "usage": "通用自由落体循环：窗口关闭/挤顶或高空松手下落，平背零抓痕 + 裙摆发丝微扬平衡（全帧零削耳）",
+      "kb": 542.3
+    },
+    "fall_land": {
+      "file": "02_fall_land_360h.webm",
+      "category": "transition",
+      "posture": "fall",
+      "loop": false,
+      "recommended_rate": 1.5,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        306,
+        360
+      ],
+      "crop_rect": [
+        306,
+        18,
+        900,
+        720
+      ],
+      "crop_w": 594,
+      "crop_h": 702,
+      "usage": "常规落差自由落体着地（dy ≤ 220px）：柔和微微屈膝缓冲后站直，替代生硬 CSS Q 弹（全帧零削耳）",
+      "kb": 454.2
+    },
+    "fall_land_hero": {
+      "file": "02_fall_land_hero_v2_360h.webm",
+      "category": "transition",
+      "posture": "fall",
+      "loop": false,
+      "recommended_rate": 1.5,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        310,
+        360
+      ],
+      "crop_rect": [
+        314,
+        19,
+        914,
+        719
+      ],
+      "crop_w": 600,
+      "crop_h": 700,
+      "usage": "大落差高空帅气着地（dy > 220px）：单掌按地三点式英雄落地定格，起身理卫衣插兜（全帧零削耳）",
+      "kb": 494.3
+    },
+    "goodbye_magic": {
+      "file": "02_goodbye_magic_v2_360h.webm",
+      "category": "transition",
+      "posture": "stand",
+      "loop": false,
+      "recommended_rate": 1.5,
+      "duration_s": 4.0,
+      "fps": 24.0,
+      "video_size": [
+        398,
+        360
+      ],
+      "crop_rect": [
+        298,
+        17,
+        1074,
+        719
+      ],
+      "crop_w": 776,
+      "crop_h": 702,
+      "kb": 502.6,
+      "sparkle_burst_ratio": 0.86,
+      "ends_transparent": true,
+      "usage": "退出魔术星空布挥手告别（1.5x≈2.67s）：歪头微笑挥手再见→抖出深蓝紫星空魔术布盖身→空布啪嗒瘪落零残影→打旋缩成蓝紫四角星消失至 100% 全透明；0.86 进度触发蓝紫星尘粒子，连点两次退出或关机直接秒退"
+    }
+  },
+  "gaze_96": {
+    "idle": {
+      "sheet": "02_idle_gaze_96_sheet.webp",
+      "count": 96,
+      "cols": 12,
+      "rows": 8,
+      "cell_w": 226,
+      "cell_h": 360,
+      "crop_rect": [
+        396,
+        14,
+        834,
+        716
+      ],
+      "crop_w": 438,
+      "crop_h": 702,
+      "kb": 2116.3,
+      "angle_zero": "top",
+      "clockwise": true,
+      "step_deg": 3.75,
+      "hysteresis_deg": 2.2,
+      "blind_radius_px": 32,
+      "max_radius_px": 480
+    },
+    "sit": {
+      "sheet": "02_sit_gaze_96_sheet.webp",
+      "count": 96,
+      "cols": 12,
+      "rows": 8,
+      "cell_w": 226,
+      "cell_h": 360,
+      "crop_rect": [
+        408,
+        6,
+        848,
+        710
+      ],
+      "crop_w": 440,
+      "crop_h": 704,
+      "kb": 1915.7,
+      "angle_zero": "top",
+      "clockwise": true,
+      "step_deg": 3.75,
+      "hysteresis_deg": 2.2,
+      "blind_radius_px": 32,
+      "max_radius_px": 480
+    }
+  },
+  "props": {
+    "chair": {
+      "file": "02_chair_prop.png",
+      "width": 204,
+      "height": 360,
+      "kb": 61.0,
+      "seat_top_ratio": 0.56,
+      "render_h_720": 485,
+      "center_x_720": 646,
+      "bottom_offset_720": 14
+    }
+  }
+}

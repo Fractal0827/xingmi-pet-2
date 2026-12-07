@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星米数据看板</title>
+  <link rel="stylesheet" href="css/dashboard.css" />
+</head>
+<body>
+  <div id="dashRoot" class="dash-shell" title="点击空白处切换第一面 / 第二面">
+    <!-- 顶部栏 -->
+    <header class="dash-header">
+      <div class="header-left">
+        <span id="connDot" class="status-dot waiting"></span>
+        <span class="brand-title">✨ 星米数据看板</span>
+        <span id="connBadge" class="conn-badge">等待连接</span>
+      </div>
+      <div class="header-right">
+        <button id="btnFlip" class="pill-btn no-flip" type="button" title="点击切换页签（点空白处也可切换）">
+          <span id="pageIndicator">1 / 2</span>
+          <span class="flip-hint">切历史 ⇄</span>
+        </button>
+        <button id="btnClose" class="icon-btn no-flip" type="button" title="关闭 (Esc)">✕</button>
+      </div>
+    </header>
+
+    <!-- ============ 第一面：实时对话数据 + 5h/周额度统计 ============ -->
+    <main id="page1" class="dash-page active">
+      <section class="conv-bar">
+        <div class="conv-top-row">
+          <div class="conv-title-wrap">
+            <span id="convRunTag" class="run-tag idle">空闲</span>
+            <span id="convTitle" class="conv-title">等待 Antigravity 实时会话…</span>
+          </div>
+          <span id="modelChip" class="model-chip">—</span>
+        </div>
+        <div class="conv-select-row">
+          <label class="select-lbl" for="convSelect">监控会话</label>
+          <select id="convSelect" class="conv-select no-flip"></select>
+          <span id="runningCountBadge" class="bg-run-badge hidden"></span>
+        </div>
+      </section>
+
+      <!-- 5h / 周 双窗口限额 -->
+      <section class="quota-grid">
+        <div class="glass-card quota-card">
+          <div class="card-row">
+            <span class="card-lbl">⏱ 5 小时限额</span>
+            <span id="q5hPct" class="quota-num">--%</span>
+          </div>
+          <div class="bar-track"><div id="q5hBar" class="bar-fill" style="width:0%"></div></div>
+          <div id="q5hReset" class="card-sub">等待语言服务回报…</div>
+        </div>
+        <div class="glass-card quota-card">
+          <div class="card-row">
+            <span class="card-lbl">📅 每周限额</span>
+            <span id="qWkPct" class="quota-num">--%</span>
+          </div>
+          <div class="bar-track"><div id="qWkBar" class="bar-fill" style="width:0%"></div></div>
+          <div id="qWkReset" class="card-sub">等待语言服务回报…</div>
+        </div>
+      </section>
+
+      <div id="quotaGroupRow" class="group-chips hidden"></div>
+
+      <!-- 2x2 实时对话核心指标 -->
+      <section class="metric-grid">
+        <div class="glass-card metric-card">
+          <div class="card-row">
+            <span class="card-lbl">🧠 精确上下文</span>
+            <span id="ctxPct" class="metric-accent">0%</span>
+          </div>
+          <div id="ctxVal" class="metric-big">0 / 512k</div>
+          <div class="bar-track slim"><div id="ctxBar" class="bar-fill ctx" style="width:0%"></div></div>
+          <div class="card-sub">已剔除单步思考 token</div>
+        </div>
+
+        <div class="glass-card metric-card">
+          <div class="card-row">
+            <span class="card-lbl">⚡ 生成速率</span>
+            <span id="ttftVal" class="card-tag">TTFT —</span>
+          </div>
+          <div id="tpsVal" class="metric-big">— <span class="unit">tok/s</span></div>
+          <div id="tpsSub" class="card-sub">会话均值 —</div>
+        </div>
+
+        <div class="glass-card metric-card">
+          <div class="card-row">
+            <span class="card-lbl">🎯 缓存命中率</span>
+            <span id="cacheLatest" class="card-tag">最新 —</span>
+          </div>
+          <div id="cacheVal" class="metric-big">0.0%</div>
+          <div class="card-sub">命中越高越省额度与耗时</div>
+        </div>
+
+        <div class="glass-card metric-card">
+          <div class="card-row">
+            <span class="card-lbl">📊 会话累计</span>
+            <span id="stepCount" class="card-tag">0 步</span>
+          </div>
+          <div id="cumVal" class="metric-big">0</div>
+          <div id="toolSub" class="card-sub">当前工具：待命中</div>
+        </div>
+      </section>
+
+      <!-- 最近步数明细 -->
+      <section class="glass-card steps-card">
+        <div class="section-head">
+          <span>最近推理步骤（悬停看详情）</span>
+          <span class="hint-text">点空白处切历史总览 ⇄</span>
+        </div>
+        <div class="steps-head-row">
+          <span>步序</span>
+          <span>本步动作</span>
+          <span style="text-align:right">本步输出(含思考)</span>
+          <span style="text-align:right">速率</span>
+        </div>
+        <div id="stepsList" class="steps-list">
+          <div class="empty-note">暂无实时步骤数据；如刚安装桥接插件，重启或重载 Antigravity 后即刻接通。</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ============ 第二面：历史总计 + 月/年热力图 + 全局模型榜单 ============ -->
+    <main id="page2" class="dash-page">
+      <section class="kpi-strip">
+        <div class="kpi-tile">
+          <div id="hTotalTok" class="kpi-val">—</div>
+          <div class="kpi-lbl">累计 Token</div>
+        </div>
+        <div class="kpi-tile">
+          <div id="hPeakTok" class="kpi-val">—</div>
+          <div id="hPeakSub" class="kpi-lbl">单日峰值</div>
+        </div>
+        <div class="kpi-tile">
+          <div id="hStreak" class="kpi-val">0天</div>
+          <div id="hStreakMax" class="kpi-lbl">最长 0天</div>
+        </div>
+        <div class="kpi-tile">
+          <div id="hCostTotal" class="kpi-val">$0.00</div>
+          <div id="hCostToday" class="kpi-lbl">今日 $0.00</div>
+        </div>
+        <div class="kpi-tile accent-green">
+          <div id="hCostSaved" class="kpi-val">$0.00</div>
+          <div class="kpi-lbl">缓存省下</div>
+        </div>
+      </section>
+
+      <!-- 月/年交互热力图 -->
+      <section class="glass-card heatmap-card">
+        <div class="hm-toolbar">
+          <div class="hm-left">
+            <span class="card-lbl">🔥 用量热力图</span>
+            <div id="monthNav" class="month-nav no-flip">
+              <button id="btnPrevMonth" class="mini-nav-btn no-flip" type="button">◀</button>
+              <span id="monthLabel" class="month-label">2026-12</span>
+              <button id="btnNextMonth" class="mini-nav-btn no-flip" type="button">▶</button>
+            </div>
+          </div>
+          <div class="hm-controls no-flip">
+            <div class="seg-group">
+              <button id="btnSpanMonth" class="seg-btn active no-flip" type="button">月</button>
+              <button id="btnSpanYear" class="seg-btn no-flip" type="button">年</button>
+            </div>
+            <div class="seg-group">
+              <button id="btnMetricTok" class="seg-btn active no-flip" type="button">Token</button>
+              <button id="btnMetricUsd" class="seg-btn no-flip" type="button">费用</button>
+            </div>
+          </div>
+        </div>
+        <div id="heatmapContainer" class="heatmap-container"></div>
+        <div id="hmTooltip" class="hm-tooltip">悬停格子查看当日 Token 与等效 API 费用</div>
+      </section>
+
+      <!-- 全局模型榜单 -->
+      <section class="glass-card models-card">
+        <div class="section-head">
+          <span>🏆 全局模型用量榜单（已合并同口径）</span>
+          <span id="hConvCount" class="hint-text">0 个会话</span>
+        </div>
+        <div class="models-head-row">
+          <span>模型 / 思考等级</span>
+          <span>占比</span>
+          <span style="text-align:right">总Token</span>
+          <span style="text-align:right">均速</span>
+          <span style="text-align:right">等效费</span>
+        </div>
+        <div id="modelsList" class="models-list">
+          <div class="empty-note">暂无本地历史记录</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="js/dashboard.js"></script>
+</body>
+</html>

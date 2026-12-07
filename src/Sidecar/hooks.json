@@ -1,0 +1,25 @@
+{
+  "xingmi-pet-session-tracker": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "cmd /c .\\hooks\\run_hook.cmd",
+        "timeout": 4
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "cmd /c .\\hooks\\run_hook.cmd",
+        "timeout": 4
+      }
+    ],
+    "PostToolUse": [
+      {
+        "type": "command",
+        "command": "cmd /c .\\hooks\\run_hook.cmd",
+        "timeout": 4
+      }
+    ]
+  }
+}
