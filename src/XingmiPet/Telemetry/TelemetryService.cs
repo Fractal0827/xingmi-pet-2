@@ -124,7 +124,7 @@ public sealed class TelemetryService : IDisposable
         _exitStatePath = Path.Combine(localDir, "exit_state.json");
 
         WriteHeartbeatIfNeeded(force: true);
-        _pollTimer = new System.Threading.Timer(_ => PollTick(), null, 350, 1000);
+        _pollTimer = new System.Threading.Timer(_ => PollTick(), null, 350, Timeout.Infinite);
     }
 
     public void MarkExiting(string reason)
@@ -152,9 +152,38 @@ public sealed class TelemetryService : IDisposable
         lock (_gate) return (_rawLiveJson, _rawHistoryJson, _snapshot);
     }
 
-    public void ForceRefreshNow() => ThreadPool.QueueUserWorkItem(_ => PollTick());
+    public void ForceRefreshNow()
+    {
+        lock (_gate)
+        {
+            if (!_disposed)
+            {
+                try { _pollTimer.Change(0, Timeout.Infinite); } catch { }
+            }
+        }
+    }
 
     private void PollTick()
+    {
+        if (_disposed) return;
+        try
+        {
+            PollTickCore();
+        }
+        finally
+        {
+            var nextMs = (_confirmedWorking || _snapshot.RunningCount > 0) ? 600 : 1200;
+            lock (_gate)
+            {
+                if (!_disposed)
+                {
+                    try { _pollTimer.Change(nextMs, Timeout.Infinite); } catch { }
+                }
+            }
+        }
+    }
+
+    private void PollTickCore()
     {
         if (_disposed) return;
 
@@ -587,8 +616,11 @@ public sealed class TelemetryService : IDisposable
 
     public void Dispose()
     {
-        _disposed = true;
-        _pollTimer.Dispose();
+        lock (_gate)
+        {
+            _disposed = true;
+            _pollTimer.Dispose();
+        }
         try { if (File.Exists(_heartbeatPath)) File.Delete(_heartbeatPath); } catch { }
     }
 }

@@ -42,6 +42,7 @@ const els = {
   ctxPct: document.getElementById('ctxPct'),
   ctxVal: document.getElementById('ctxVal'),
   ctxBar: document.getElementById('ctxBar'),
+  ctxSub: document.getElementById('ctxSub'),
   tpsVal: document.getElementById('tpsVal'),
   tpsSub: document.getElementById('tpsSub'),
   ttftVal: document.getElementById('ttftVal'),
@@ -101,23 +102,24 @@ function describeStepTools(tools) {
     .join(' · ');
 }
 
+function formatVariantToken(raw) {
+  return String(raw || '')
+    .trim()
+    .replace(/[\s_]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .split('-')
+    .filter(Boolean)
+    .map((seg) => (seg.length === 1 ? seg.toUpperCase() : seg.charAt(0).toUpperCase() + seg.slice(1).toLowerCase()))
+    .join('-');
+}
+
 function shortenModelForChip(rawLabel) {
   const s = String(rawLabel || '').trim();
   if (!s || s === '—') return '—';
-  const tierM = /\((xhigh|high|medium|low|minimal)\)/i.exec(s);
-  const tierMap = { xhigh: 'XH', high: 'H', medium: 'M', low: 'L', minimal: 'Min' };
-  const tier = tierM ? tierMap[tierM[1].toLowerCase()] : '';
-  const gem = /gemini[\s_-]+(\d+(?:\.\d+)?)[\s_-]+([a-z]+)/i.exec(s);
-  if (gem) {
-    const fam = gem[2].charAt(0).toUpperCase() + gem[2].slice(1).toLowerCase();
-    return tier ? `G${gem[1]} ${fam} · ${tier}` : `G${gem[1]} ${fam}`;
-  }
-  const claude = /claude[\s_-]+(opus|sonnet|haiku)[\s_-]+(\d+(?:[.\-]\d+)?)/i.exec(s);
-  if (claude) {
-    const fam = claude[1].charAt(0).toUpperCase() + claude[1].slice(1).toLowerCase();
-    return tier ? `${fam} ${claude[2]} · ${tier}` : `${fam} ${claude[2]}`;
-  }
-  return s;
+  const cm = canonicalizeModelClient(s);
+  if (cm.key === 'unknown') return s;
+  return cm.tier ? `${cm.shortName} · ${cm.tier}` : cm.shortName;
 }
 
 function tierBadgeHtml(tier) {
@@ -143,14 +145,20 @@ function canonicalizeModelClient(raw) {
   else if (/\blow\b|\(low\)|-low$/i.test(lower)) { tier = 'L'; tierFull = 'Low'; }
   else if (/\bminimal\b|\(minimal\)|-minimal$/i.test(lower)) { tier = 'Min'; tierFull = 'Minimal'; }
 
-  const orch = /orchestrator[\s(-]+([a-z0-9]+)/i.exec(s);
+  const stripped = s
+    .replace(/\s*\((xhigh|high|medium|low|minimal)\)\s*$/i, '')
+    .replace(/[\s_-]+(?:tiered[\s_-]+)?(?:xhigh|high|medium|low|minimal)$/i, '')
+    .replace(/[\s_-]+tiered$/i, '')
+    .trim();
+
+  const orch = /orchestrator[\s(-]+([a-z0-9][a-z0-9\s_-]*?)(?:\)|$)/i.exec(stripped);
   if (orch) {
-    const fam = orch[1].charAt(0).toUpperCase() + orch[1].slice(1).toLowerCase();
+    const fam = formatVariantToken(orch[1]);
     return { key: `orch-${fam.toLowerCase()}`, shortName: `Orch · ${fam}`, tier: '', fullName: `Orchestrator (${fam})` };
   }
-  const gem = /gemini[\s_-]+(\d+(?:\.\d+)?)[\s_-]+([a-z]+)/i.exec(s);
+  const gem = /gemini[\s_-]+(\d+(?:\.\d+)?)[\s_-]+([a-z0-9][a-z0-9\s_-]*)$/i.exec(stripped);
   if (gem) {
-    const fam = gem[2].charAt(0).toUpperCase() + gem[2].slice(1).toLowerCase();
+    const fam = formatVariantToken(gem[2]);
     return {
       key: `g${gem[1]}-${fam.toLowerCase()}|${tier}`,
       shortName: `G${gem[1]} ${fam}`,
@@ -437,6 +445,9 @@ function renderPage1() {
     if (chosen.awaitingDecision) {
       els.convRunTag.className = 'run-tag warn';
       els.convRunTag.textContent = '待审批';
+    } else if (chosen.waitingOnSubagent) {
+      els.convRunTag.className = 'run-tag running';
+      els.convRunTag.textContent = chosen.runningSubagents > 1 ? `子代理×${chosen.runningSubagents}` : '子代理中';
     } else if (chosen.waitingOnTimer) {
       els.convRunTag.className = 'run-tag running';
       els.convRunTag.textContent = '定时等待中';
@@ -493,11 +504,17 @@ function renderPage1() {
   const ctxUsed = Number(chosen?.contextUsedTokens || 0);
   const ctxLim = Number(chosen?.contextLimitTokens || 524_288);
   const ctxPct = Number(chosen?.contextUsedPct || 0);
+  const compactions = Number(chosen?.compactionCount || 0);
   els.ctxPct.textContent = `${ctxPct.toFixed(1)}%`;
   els.ctxVal.textContent = `${fmtTok(ctxUsed)} / ${fmtTok(ctxLim)}`;
   els.ctxBar.style.width = `${Math.min(100, Math.max(0, ctxPct)).toFixed(1)}%`;
   els.ctxBar.classList.toggle('warn', ctxPct >= 65 && ctxPct < 85);
   els.ctxBar.classList.toggle('crit', ctxPct >= 85);
+  if (els.ctxSub) {
+    els.ctxSub.textContent = compactions > 0
+      ? `已压缩 ${compactions} 次 · 不含单步思考`
+      : '已剔除单步思考 · 未压缩';
+  }
 
   const latestTps = chosen?.latestDecodeTokPerSec;
   const avgTps = chosen?.avgDecodeTokPerSec;

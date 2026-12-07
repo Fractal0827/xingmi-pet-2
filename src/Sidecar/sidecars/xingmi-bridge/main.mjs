@@ -420,9 +420,21 @@ const KNOWN_INTERNAL_MODELS = new Map([
   ['gemini-pro-orchestrator-argon', 'Orchestrator (Argon)'],
 ]);
 
+function formatVariantToken(raw) {
+  return String(raw || '')
+    .trim()
+    .replace(/[\s_]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .split('-')
+    .filter(Boolean)
+    .map((seg) => (seg.length === 1 ? seg.toUpperCase() : seg.charAt(0).toUpperCase() + seg.slice(1).toLowerCase()))
+    .join('-');
+}
+
 /**
  * 将 RPC 展示名、占位枚举与离线 transcript.jsonl slug 统一归一为同一模型口径 + 清晰简写与思考等级：
- * 例：'Gemini 4 Neon (XHigh)' 与 'gemini-4-neon-xhigh' 统一合并为 { key: 'g4-neon|XH', shortName: 'G4 Neon', tier: 'XH', fullName: 'Gemini 4 Neon (XHigh)' }
+ * 例：'Gemini 4 Neon-R (High)' 与 'gemini-4-neon-r-high' 统一合并为 { key: 'g4-neon-r|H', shortName: 'G4 Neon-R', tier: 'H', fullName: 'Gemini 4 Neon-R (High)' }
  */
 function canonicalizeModel(rawId, labelMap) {
   const idStr = String(rawId || '').trim();
@@ -451,10 +463,17 @@ function canonicalizeModel(rawId, labelMap) {
   else if (/\blow\b|\(low\)|-low$/i.test(lower)) { tier = 'L'; tierFull = 'Low'; }
   else if (/\bminimal\b|\(minimal\)|-minimal$/i.test(lower)) { tier = 'Min'; tierFull = 'Minimal'; }
 
-  // Orchestrator (<Family>) or gemini-pro-orchestrator-<family>
-  const orchMatch = /orchestrator[\s(-]+([a-z0-9]+)/i.exec(s);
+  // Strip trailing effort tier & internal routing tokens ('tiered') before matching model family variants (e.g. Neon-R, Flash-Lite)
+  const stripped = s
+    .replace(/\s*\((xhigh|high|medium|low|minimal)\)\s*$/i, '')
+    .replace(/[\s_-]+(?:tiered[\s_-]+)?(?:xhigh|high|medium|low|minimal)$/i, '')
+    .replace(/[\s_-]+tiered$/i, '')
+    .trim();
+
+  // Orchestrator (<Family>) or gemini-pro-orchestrator-<family> (preserves hyphenated variants like Neon-R)
+  const orchMatch = /orchestrator[\s(-]+([a-z0-9][a-z0-9\s_-]*?)(?:\)|$)/i.exec(stripped);
   if (orchMatch) {
-    const fam = orchMatch[1].charAt(0).toUpperCase() + orchMatch[1].slice(1).toLowerCase();
+    const fam = formatVariantToken(orchMatch[1]);
     return {
       key: `orch-${fam.toLowerCase()}`,
       shortName: `Orch · ${fam}`,
@@ -464,11 +483,11 @@ function canonicalizeModel(rawId, labelMap) {
     };
   }
 
-  // Gemini <ver> <Name> (e.g. Gemini 4 Neon (XHigh) / gemini-4-neon-xhigh / gemini-4-hydrogen-tiered-high)
-  const gemMatch = /gemini[\s_-]+(\d+(?:\.\d+)?)[\s_-]+([a-z]+)/i.exec(s);
+  // Gemini <ver> <Variant> (e.g. Gemini 4 Neon-R (High) / gemini-4-neon-r-xhigh / gemini-4-hydrogen-tiered-high)
+  const gemMatch = /gemini[\s_-]+(\d+(?:\.\d+)?)[\s_-]+([a-z0-9][a-z0-9\s_-]*)$/i.exec(stripped);
   if (gemMatch) {
     const ver = gemMatch[1];
-    const fam = gemMatch[2].charAt(0).toUpperCase() + gemMatch[2].slice(1).toLowerCase();
+    const fam = formatVariantToken(gemMatch[2]);
     const shortName = `G${ver} ${fam}`;
     const fullName = tierFull ? `Gemini ${ver} ${fam} (${tierFull})` : `Gemini ${ver} ${fam}`;
     return {
@@ -1404,6 +1423,22 @@ async function fetchAndCacheConversation(convId, summary, allowRpc = true) {
 // Build pet_live.json (every 1.5s)
 // ---------------------------------------------------------------------------
 
+function countContextCompactions(steps) {
+  if (!Array.isArray(steps) || steps.length < 2) return 0;
+  let prevCtx = 0;
+  let count = 0;
+  for (const s of steps) {
+    if (!s || s.isError) continue;
+    const ctx = Number(s.contextTokens || 0);
+    if (ctx < 1500) continue;
+    if (prevCtx >= 30_000 && ctx < prevCtx * 0.65 && (prevCtx - ctx) >= 20_000) {
+      count += 1;
+    }
+    prevCtx = ctx;
+  }
+  return count;
+}
+
 function buildConvLive(rec, modelState, hook, runningSubagentsCount = 0) {
   const { labelMap, quotaMap, limitMap, selectedModelId } = modelState;
   let inputSum = 0;
@@ -1514,6 +1549,7 @@ function buildConvLive(rec, modelState, hook, runningSubagentsCount = 0) {
     contextLimitTokens,
     contextLimitSource,
     contextUsedPct,
+    compactionCount: countContextCompactions(rec.steps),
     cumulativeTotalTokens: inputSum + cacheSum + outputSum,
     activeToolName,
     activeToolProp: classifyToolProp(activeToolName),
@@ -2035,11 +2071,22 @@ process.on('SIGTERM', () => { writeShutdownSignal(); process.exit(0); });
 process.on('SIGINT', () => { writeShutdownSignal(); process.exit(0); });
 process.on('beforeExit', () => { writeShutdownSignal(); });
 
+function scheduleNextLiveTick(lastPayload) {
+  if (isSidecarShuttingDown) return;
+  // Adaptive local loopback polling: 800ms while any agent/subagent is working,
+  // relaxing to 2000ms while idle (zero extra RAM, lower idle CPU/disk writes).
+  const delayMs = lastPayload?.anyRunning ? 800 : 2000;
+  setTimeout(async () => {
+    const nextPayload = await updatePetLiveFile();
+    scheduleNextLiveTick(nextPayload);
+  }, delayMs);
+}
+
 autoLaunchPetOnStartup(0);
-await updatePetLiveFile();
+const bootLivePayload = await updatePetLiveFile();
 updatePetHistoryFile().catch(() => {});
 
-setInterval(updatePetLiveFile, 1500);
+scheduleNextLiveTick(bootLivePayload);
 setInterval(updatePetHistoryFile, 30_000);
 
 // If Antigravity injected a Sidecar Web Port, bind SidecarApp cleanly for health probes.
