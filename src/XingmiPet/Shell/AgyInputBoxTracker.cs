@@ -48,7 +48,19 @@ public sealed class AgyInputBoxTracker : IDisposable
 
     private static readonly string[] ExcludeHints =
     {
-        "search", "filter", "find", "command palette", "搜索", "筛选", "查找"
+        "search", "filter", "find", "command palette", "搜索", "筛选", "查找",
+        "产出文件列表", "交互提问卡片", "文件浏览器", "win-explorer",
+        "目录路径", "文件夹名称", "回答输入", "filter-input", "path-input", "search-input", "action-dialog-input"
+    };
+
+    private static readonly string[] EmbeddedDocExcludeHints =
+    {
+        "产出文件列表", "交互提问卡片", "文件浏览器", "win-explorer", "mcp app", "inline.html", "question.html"
+    };
+
+    private static readonly string[] EmbeddedUrlExcludeHints =
+    {
+        "ui://", "win-explorer", "about:srcdoc", "data:text/html"
     };
 
     private readonly Action<string> _log;
@@ -176,16 +188,22 @@ public sealed class AgyInputBoxTracker : IDisposable
         var rects = GetInputRectsFast(agyHwnd, curWinRect, dpiScale);
         if (rects.Count == 0) return false;
 
-        // 1. Prefer a composer rect that horizontally contains petPhysX (zero jump!)
+        // 1. Prefer a composer rect that horizontally contains petPhysX (zero jump!).
+        //    If multiple rects somehow share the column, always pick the bottom-most true composer.
+        var foundContaining = false;
+        var pad = (int)Math.Round(12 * dpiScale);
         foreach (var rc in rects)
         {
-            if (petPhysX >= rc.Left - (int)Math.Round(12 * dpiScale)
-                && petPhysX <= rc.Right + (int)Math.Round(12 * dpiScale))
+            if (petPhysX >= rc.Left - pad && petPhysX <= rc.Right + pad)
             {
-                bestRect = rc;
-                return true;
+                if (!foundContaining || rc.Bottom > bestRect.Bottom || (rc.Bottom == bestRect.Bottom && rc.Top > bestRect.Top))
+                {
+                    bestRect = rc;
+                    foundContaining = true;
+                }
             }
         }
+        if (foundContaining) return true;
 
         // 2. Otherwise choose the nearest composer within snap distance
         var bestDist = int.MaxValue;
@@ -805,22 +823,23 @@ public sealed class AgyInputBoxTracker : IDisposable
             var root = AutomationElement.FromHandle(agyHwnd);
             if (root == null) return results;
 
-            // Fast targeted query: ControlType.Edit + focusable Document (skips 200+ static chat Text nodes -> ~15-30ms!)
-            var fastCond = new OrCondition(
-                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
-                new AndCondition(
-                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document),
-                    new PropertyCondition(AutomationElement.IsKeyboardFocusableProperty, true)));
+            // Pass 1: ControlType.Edit ONLY (~15-25ms) — Antigravity's real chat composer is Edit;
+            // scanning Edit first prevents embedded MCP App iframe Documents (e.g. win-explorer file cards)
+            // from competing with or replacing the real bottom composer.
+            var editCond = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit);
+            var editMatches = root.FindAll(TreeScope.Descendants, editCond);
+            CollectValidSlots(editMatches, winRect, dpiScale, results);
 
-            var matches = root.FindAll(TreeScope.Descendants, fastCond);
-            CollectValidSlots(matches, winRect, dpiScale, results);
-
-            // Fallback if no Edit matched (rare custom textbox exposing ValuePattern)
+            // Pass 2 (fallback only if no Edit matched): non-RootWebArea focusable Document or ValuePattern control
             if (results.Count == 0)
             {
-                var fallbackCond = new AndCondition(
-                    new PropertyCondition(AutomationElement.IsKeyboardFocusableProperty, true),
-                    new PropertyCondition(AutomationElement.IsValuePatternAvailableProperty, true));
+                var fallbackCond = new OrCondition(
+                    new AndCondition(
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document),
+                        new PropertyCondition(AutomationElement.IsKeyboardFocusableProperty, true)),
+                    new AndCondition(
+                        new PropertyCondition(AutomationElement.IsKeyboardFocusableProperty, true),
+                        new PropertyCondition(AutomationElement.IsValuePatternAvailableProperty, true)));
                 var fbMatches = root.FindAll(TreeScope.Descendants, fallbackCond);
                 CollectValidSlots(fbMatches, winRect, dpiScale, results);
             }
@@ -857,15 +876,21 @@ public sealed class AgyInputBoxTracker : IDisposable
                 var r = ToDrawingRect(el.Current.BoundingRectangle);
                 if (!IsValidComposerRect(r, winRect, dpiScale)) continue;
 
-                // Exclude narrow left-sidebar search/filter boxes
+                // Exclude narrow left-sidebar search/filter boxes and known plugin card inputs
                 var meta = $"{el.Current.Name} {el.Current.HelpText} {el.Current.AutomationId} {el.Current.ClassName}".ToLowerInvariant();
                 if (ExcludeHints.Any(ex => meta.Contains(ex))) continue;
                 if (r.Left < winRect.Left + winRect.Width * 0.16 && r.Width < winRect.Width * 0.24) continue;
 
+                // Exclude embedded MCP App / iframe cards (e.g. win-explorer file cards, ask cards, explorer pane)
+                if (IsEmbeddedAppOrCardElement(el, ct, winRect, dpiScale)) continue;
+
                 var bottomRatio = (double)(r.Bottom - winRect.Top) / Math.Max(1, winRect.Height);
                 var widthRatio = (double)r.Width / Math.Max(1, winRect.Width);
+                var distFromBottom = Math.Max(0, winRect.Bottom - r.Bottom);
+                var isBottomDocked = distFromBottom <= Math.Max(220 * dpiScale, winRect.Height * 0.24);
                 var score = bottomRatio * 120.0 + Math.Min(widthRatio, 0.72) * 45.0;
                 if (ct == ControlType.Edit) score += 30.0;
+                if (isBottomDocked) score += 45.0;
                 if (ComposerHints.Any(h => meta.Contains(h))) score += 25.0;
 
                 candidates.Add((el, r, score));
@@ -873,19 +898,27 @@ public sealed class AgyInputBoxTracker : IDisposable
             catch { }
         }
 
-        // Highest-scored first, deduplicating any nested/overlapping Edit boxes within the same composer card
+        // Highest-scored first, deduplicating both nested/overlapping boxes AND same-column vertical stacks
         candidates.Sort((a, b) => b.Score.CompareTo(a.Score));
         foreach (var (editEl, editRect, _) in candidates)
         {
             var (cardEl, cardRect) = ExpandToComposerCard(editEl, editRect, winRect, dpiScale);
             var overlapsExisting = results.Any(existing =>
             {
-                var inter = Rectangle.Intersect(existing.RawCardRect, cardRect);
-                if (inter.IsEmpty) return false;
-                var minArea = Math.Max(1, Math.Min(
-                    existing.RawCardRect.Width * existing.RawCardRect.Height,
-                    cardRect.Width * cardRect.Height));
-                return (inter.Width * inter.Height) > minArea * 0.35;
+                var er = existing.RawCardRect;
+                var inter = Rectangle.Intersect(er, cardRect);
+                if (!inter.IsEmpty)
+                {
+                    var minArea = Math.Max(1, Math.Min(er.Width * er.Height, cardRect.Width * cardRect.Height));
+                    if ((inter.Width * inter.Height) > minArea * 0.35) return true;
+                }
+
+                // Antigravity never stacks multiple chat composers vertically in the same column
+                // (/btw split panes sit side-by-side horizontally). Keep only the bottom-most / highest-scored
+                // composer in each horizontal column so cards above it in the chat stream never intercept drops.
+                var horizOverlap = Math.Min(er.Right, cardRect.Right) - Math.Max(er.Left, cardRect.Left);
+                var minWidth = Math.Max(1, Math.Min(er.Width, cardRect.Width));
+                return horizOverlap > minWidth * 0.45;
             });
 
             if (!overlapsExisting)
@@ -899,6 +932,93 @@ public sealed class AgyInputBoxTracker : IDisposable
                 if (results.Count >= 4) break;
             }
         }
+    }
+
+    private static bool IsEmbeddedAppOrCardElement(
+        AutomationElement el,
+        ControlType ct,
+        Rectangle winRect,
+        double dpiScale)
+    {
+        // 1. Never treat a Chromium page/iframe root (RootWebArea) as a chat composer!
+        //    Every embedded MCP App iframe (win-explorer inline/question/app cards, Generative UI, etc.)
+        //    exposes ControlType.Document with AutomationId="RootWebArea" and IsKeyboardFocusable=true.
+        if (ct == ControlType.Document)
+        {
+            try
+            {
+                var autoId = el.Current.AutomationId ?? string.Empty;
+                if (autoId.Equals("RootWebArea", StringComparison.OrdinalIgnoreCase))
+                    return true;
+                if (IsExcludedEmbeddedDocument(el, winRect, dpiScale))
+                    return true;
+            }
+            catch
+            {
+                return true;
+            }
+        }
+
+        // 2. Walk up to the nearest enclosing ControlType.Document ancestor to reject
+        //    any <input>/<textarea> living inside an embedded MCP App / win-explorer iframe.
+        try
+        {
+            var walker = TreeWalker.ControlViewWalker;
+            var cur = el;
+            for (var depth = 0; depth < 24; depth++)
+            {
+                AutomationElement? parent;
+                try { parent = walker.GetParent(cur); } catch { break; }
+                if (parent == null) break;
+                cur = parent;
+
+                ControlType pct;
+                try { pct = cur.Current.ControlType; } catch { continue; }
+                if (pct == ControlType.Window) break;
+                if (pct == ControlType.Document)
+                {
+                    if (ct == ControlType.Document) return true;
+                    return IsExcludedEmbeddedDocument(cur, winRect, dpiScale);
+                }
+            }
+        }
+        catch { }
+
+        return false;
+    }
+
+    private static bool IsExcludedEmbeddedDocument(
+        AutomationElement docEl,
+        Rectangle winRect,
+        double dpiScale)
+    {
+        try
+        {
+            var docMeta = $"{docEl.Current.Name} {docEl.Current.HelpText} {docEl.Current.ClassName}".ToLowerInvariant();
+            if (EmbeddedDocExcludeHints.Any(h => docMeta.Contains(h)))
+                return true;
+
+            if (docEl.TryGetCurrentPattern(ValuePattern.Pattern, out var vpObj) && vpObj is ValuePattern vp)
+            {
+                var url = (vp.Current.Value ?? string.Empty).ToLowerInvariant();
+                if (url.Length > 0 && EmbeddedUrlExcludeHints.Any(h => url.Contains(h)))
+                    return true;
+            }
+
+            // Inline chat card iframes sit embedded inside the scrollable message stream above
+            // the bottom-docked composer: their document rect is bounded in height AND stops
+            // clearly above the window bottom, unlike Antigravity's main window or IDE chat webview.
+            var dr = ToDrawingRect(docEl.Current.BoundingRectangle);
+            if (!dr.IsEmpty)
+            {
+                var bottomMargin = (int)Math.Round(55 * dpiScale);
+                if (dr.Height < winRect.Height * 0.78 && dr.Bottom < winRect.Bottom - bottomMargin)
+                    return true;
+            }
+        }
+        catch { }
+
+        return false;
     }
 
     private static (AutomationElement CardEl, Rectangle CardRect) ExpandToComposerCard(

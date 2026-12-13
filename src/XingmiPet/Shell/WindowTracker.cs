@@ -298,7 +298,7 @@ public sealed class WindowTracker
             if (preferNearX >= s.SegLeft && preferNearX <= s.SegRight) return 0;
             var mid = (s.SegLeft + s.SegRight) / 2;
             return Math.Abs(mid - preferNearX);
-        }).First();
+        }).ThenByDescending(s => s.Top).First();
     }
 
     /// <summary>
